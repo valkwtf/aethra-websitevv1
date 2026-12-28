@@ -2,7 +2,7 @@
 
 ## Deploy to Vercel
 
-Follow the **[Vercel setup guide](deploy/VERCEL.md)** to connect PostgreSQL, Resend, and optional private R2 downloads. The Vercel build deploys the original website, adds an Account link in the footer, and routes the existing API to a Python function. The account API stays closed until configured.
+Follow the **[Vercel setup guide](deploy/VERCEL.md)** to connect PostgreSQL or Turso and optional private R2 downloads. The Vercel build deploys the original website, adds an Account link in the footer, and routes the existing API to a Python function. The account API stays closed until configured.
 
 The standalone HTTPS server and local tests still support SQLite. Checkout remains disabled. An administrator issues license keys manually. The Java 21 code is an integration library. This repository does not contain the Fabric mod, a real client release, payment processing, or production secrets.
 
@@ -22,7 +22,7 @@ On Linux with PostgreSQL 15+ server tools installed, run `sh tests/postgres.sh` 
 
 The integration test generates temporary TLS, signing and device keys, signs a test JAR, runs a loopback HTTPS service and invokes Java against it. It never uses the production database, mail service or release credentials.
 
-For the Chromium signup, virtual passkey and mobile layout test, install Node.js 24 and run the following in the same environment.
+For the Chromium owner sign-in, virtual passkey and mobile layout test, install Node.js 24 and run the following in the same environment.
 
 ```sh
 npm install --ignore-scripts --no-save playwright@1.62.1
@@ -32,7 +32,7 @@ python -m tests.integration --browser
 
 ## Operating model
 
-1. A user verifies an email code before setting a password. They can add TOTP and WebAuthn passkeys as second factors. An administrator must have an enrolled factor and complete MFA on each login.
+1. Set `OWNER_USERNAME` and `OWNER_PASSWORD` privately on the server. Sign in at `/account` to initialize the single owner. Public registration and email recovery are disabled. The owner can add TOTP or a WebAuthn passkey. Issuing and revoking licenses requires MFA.
 2. An administrator issues a 30-day, 90-day or lifetime key. Copy the key once and record the license ID for revocation. The server stores only an HMAC-SHA256 lookup value. A term begins on redemption.
 3. The owner redeems the key in the account page and requests a single-use pairing code. Only the pairing code goes into the client. A reset disconnects the old device and starts a cooldown before another reset.
 4. The client proves possession of an Ed25519 device key with a fresh challenge. The server validates binding, build, capacity, expiration and revocation. It signs a lease valid for at most 300 seconds. A new process uses a new session slot. The default limit is one, so a restart may need to wait up to five minutes for an old slot to expire.
@@ -45,4 +45,3 @@ See [standalone deployment and security operations](deploy/README.md) and [Java 
 - [Argon2id parameters and test vectors, RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html)
 - [Refresh token rotation and reuse detection, RFC 9700 §4.14](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14)
 - [Yubico FIDO2 server verification](https://developers.yubico.com/python-fido2/API_Documentation/autoapi/fido2/server/index.html)
-- [OWASP password recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)

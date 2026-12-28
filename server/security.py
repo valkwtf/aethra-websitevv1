@@ -31,7 +31,7 @@ def random_id():
 
 
 # Multiple concurrent Argon2 calls can stall the OpenSSL worker pool. Limit
-# memory usage to one 64 MiB job per process, including cold-start dummy hashes.
+# memory usage to one 64 MiB job per process, including cold-start hashes.
 _argon_lock = Lock()
 
 
@@ -66,7 +66,7 @@ class Keys:
         self.subkeys = {
             label: HKDF(algorithm=hashes.SHA256(), length=32, salt=None,
                         info=b"aethra/v1/" + label.encode()).derive(master)
-            for label in ("email", "license", "hwid", "token", "limit", "audit", "fields")
+            for label in ("owner", "license", "hwid", "token", "limit", "audit", "fields")
         }
         if field_key is not None and (len(field_key) != 32 or field_key in (master, signing_seed)):
             raise ValueError("Field encryption requires an independent 32-byte key")

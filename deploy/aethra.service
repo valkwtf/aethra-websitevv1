@@ -13,7 +13,7 @@ EnvironmentFile=/etc/aethra/config
 LoadCredentialEncrypted=MASTER_KEY:/etc/credstore.encrypted/aethra-master
 LoadCredentialEncrypted=FIELD_KEY:/etc/credstore.encrypted/aethra-fields
 LoadCredentialEncrypted=SIGNING_SEED:/etc/credstore.encrypted/aethra-signer
-LoadCredentialEncrypted=SMTP_PASSWORD:/etc/credstore.encrypted/aethra-smtp
+LoadCredentialEncrypted=OWNER_PASSWORD:/etc/credstore.encrypted/aethra-owner-password
 LoadCredentialEncrypted=tls.key:/etc/credstore.encrypted/aethra-tls
 Environment=TLS_KEY=%d/tls.key
 StateDirectory=aethra

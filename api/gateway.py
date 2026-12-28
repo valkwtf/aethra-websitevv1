@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 from server.app import HEADERS, create_app
 from server.core import LOG, Settings
 from server.turso import database
-from server.providers import R2, Resend
+from server.providers import R2
 from server.security import Keys, decode
 
 
@@ -22,19 +22,16 @@ def runtime():
     storage = None
     if any(env.get(k) for k in storage_names):
         storage = R2(*(env[k] for k in storage_names))
-    admin = env.get("ADMIN_UID", "")
-    if admin:
-        decode(admin, 32)
     config = Settings(
         database=database(env),
         origin=env["SITE_ORIGIN"],
         keys=Keys(*(decode(env[k], 32) for k in ("MASTER_KEY", "SIGNING_SEED", "FIELD_KEY"))),
-        minimum=int(env.get("MIN_BUILD", "1")), admin=admin,
+        minimum=int(env.get("MIN_BUILD", "1")), username=env["OWNER_USERNAME"],
+        admin=env.get("ADMIN_UID", ""),
         max_sessions=int(env.get("MAX_SESSIONS", "1")),
         cooldown=int(env.get("RESET_SECONDS", "86400")),
     )
-    return create_app(config, Resend(env["RESEND_API_KEY"], env["MAIL_FROM"]),
-                      vercel=True, storage=storage)
+    return create_app(config, env["OWNER_PASSWORD"], vercel=True, storage=storage)
 
 
 async def app(scope, receive, send):

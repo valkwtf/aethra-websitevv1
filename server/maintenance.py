@@ -66,11 +66,11 @@ def maintenance_db(path, remote):
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser()
-    parser.add_argument("task", choices=("backup", "restore", "rotate-fields", "audit", "admins"))
+    parser.add_argument("task", choices=("backup", "restore", "rotate-fields", "audit"))
     parser.add_argument("snapshot", nargs="?", type=Path)
     args = parser.parse_args()
     remote = any(os.environ.get(k) for k in ("DATABASE_URL", "TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN"))
-    if remote and args.task not in ("audit", "admins"):
+    if remote and args.task != "audit":
         parser.error("Use your provider's remote backup and maintenance procedures")
     path = None if remote else Path(os.environ["DB_PATH"]).resolve()
     if args.task in ("backup", "restore") and not args.snapshot:
@@ -91,16 +91,6 @@ def main():
             if old == new:
                 raise ValueError("Choose a fresh field key")
             rotate(db, Keys(master, field_key=old), Keys(master, field_key=new))
-        elif args.task == "admins":
-            # Confirm a specific address out of band before promoting its UID.
-            from .core import email
-            address = email({"email": input("Verified admin address: ")})
-            record = db.execute("""SELECT uid FROM users WHERE email_hash=? AND
-                                 (totp IS NOT NULL OR EXISTS (SELECT 1 FROM passkeys WHERE passkeys.uid=users.uid))""",
-                                (keys.digest("email", address),)).fetchone()
-            if not record:
-                raise ValueError("No matching verified user with an enrolled factor")
-            print(record[0])
 
 
 if __name__ == "__main__":

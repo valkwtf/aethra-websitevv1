@@ -5,9 +5,7 @@ import secrets
 import time
 import logging
 import os
-import smtplib
 import ssl
-from email.message import EmailMessage
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -23,7 +21,6 @@ from .core import LOG, ROOT, Denied, Service, Settings, require
 from .security import Keys, decode
 
 WEB = {
-    "send-code": accounts.send_code, "password": accounts.set_password,
     "login": accounts.login, "mfa": accounts.mfa, "refresh": accounts.refresh,
     "logout": accounts.logout, "me": accounts.me, "enroll": accounts.enroll,
     "confirm": accounts.confirm, "redeem": licenses.redeem, "pair": licenses.pair,
@@ -49,50 +46,27 @@ def secret(name):
     return os.environ[name]
 
 
-def send_mail(address, kind, code):
-    try:
-        msg = EmailMessage()
-        msg["From"], msg["To"] = os.environ["MAIL_FROM"], address
-        action = "verify your email" if kind == "register" else "reset your password"
-        msg["Subject"] = "Aethra account verification"
-        msg.set_content(f"Use this code to {action} within 15 minutes.\n\n{code}\n\n"
-                        "Do not share this code. Ignore this email if you did not request it.")
-        context = ssl.create_default_context()
-        context.minimum_version = ssl.TLSVersion.TLSv1_3
-        with smtplib.SMTP_SSL(os.environ["SMTP_HOST"], 465, context=context, timeout=10) as smtp:
-            smtp.login(os.environ["SMTP_USER"], secret("SMTP_PASSWORD"))
-            smtp.send_message(msg)
-    except Exception:
-        LOG.error('{"event":"mail_failed","alert":true}')
-
-
 def dispatch(service, ip, cookies, action, data):
     for attempt in range(5):
         try:
             with service.transaction(cookies) as c:
                 c.limit("api", ip, 120, 60)
-                if action in (accounts.login, accounts.set_password, accounts.enroll):
+                if action in (accounts.login, accounts.enroll):
                     c.limit("password", ip, 20, 300)
-                if action == accounts.send_code:
-                    c.limit("mail-ip", ip, 12, 900)
                 # All reads enforce expiration independently of garbage collection.
                 if not service.remote or secrets.randbelow(64) == 0:
                     c.cleanup()
                 result = action(c, data)
                 response = result if isinstance(result, Response) else JSONResponse(result)
-            break
+            return response
         except Exception as exc:
             if not service.postgres or attempt == 4 or not service.config.database.retryable(exc):
                 raise
             time.sleep((10 + secrets.randbelow(30)) * 2**attempt / 1000)
-    # Commit once before sending. A function may freeze after its HTTP response.
-    if c.mail:
-        service.mailer(*c.mail)
-    return response
 
 
-def create_app(settings, mailer=send_mail, *, vercel=False, **kwargs):
-    service = Service(settings, mailer, **kwargs)
+def create_app(settings, owner_password, *, vercel=False, **kwargs):
+    service = Service(settings, owner_password, **kwargs)
     host = urlsplit(settings.origin).netloc
 
     async def api(request):
@@ -178,18 +152,13 @@ def main():
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     LOG.setLevel(logging.INFO)
     env = os.environ
-    if not secret("SMTP_PASSWORD"):
-        raise ValueError("SMTP_PASSWORD must be set")
-    for name in ("SMTP_HOST", "SMTP_USER", "MAIL_FROM"):
-        if not env.get(name):
-            raise ValueError(f"{name} must be set")
     settings = Settings(
         Path(env["DB_PATH"]), env["SITE_ORIGIN"],
         Keys(decode(secret("MASTER_KEY"), 32), decode(secret("SIGNING_SEED"), 32), decode(secret("FIELD_KEY"), 32)),
-        int(env["MIN_BUILD"]), admin=env.get("ADMIN_UID", ""),
+        int(env["MIN_BUILD"]), username=env["OWNER_USERNAME"], admin=env.get("ADMIN_UID", ""),
         max_sessions=int(env.get("MAX_SESSIONS", "1")), cooldown=int(env.get("RESET_SECONDS", "86400")),
         releases=Path(env["RELEASE_DIR"]) if env.get("RELEASE_DIR") else None)
-    config = uvicorn.Config(create_app(settings), host=env.get("BIND", "127.0.0.1"),
+    config = uvicorn.Config(create_app(settings, secret("OWNER_PASSWORD")), host=env.get("BIND", "127.0.0.1"),
                             port=int(env.get("PORT", "8443")), proxy_headers=False, access_log=False,
                             ssl_certfile=env["TLS_CERT"], ssl_keyfile=env["TLS_KEY"],
                             limit_concurrency=64, timeout_keep_alive=5)

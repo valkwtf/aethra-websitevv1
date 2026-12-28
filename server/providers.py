@@ -1,47 +1,7 @@
-"""Hosted mail delivery and read-only object storage."""
-import hashlib
-import http.client
-import json
+"""Read-only object storage."""
 import re
-import ssl
 
 from starlette.responses import RedirectResponse
-
-from .core import LOG
-
-
-class Resend:
-    def __init__(self, token, sender):
-        if not token or not sender:
-            raise ValueError("Mail settings missing")
-        self.token, self.sender = token, sender
-
-    def __call__(self, address, kind, code):
-        action = "verify your email" if kind == "register" else "reset your password"
-        body = json.dumps({
-            "from": self.sender, "to": [address],
-            "subject": "Aethra account verification",
-            "text": f"Use this code to {action} within 15 minutes.\n\n{code}\n\n"
-                    "Do not share this code. Ignore this email if you did not request it.",
-        }).encode()
-        context = ssl.create_default_context()
-        context.minimum_version = ssl.TLSVersion.TLSv1_3
-        conn = http.client.HTTPSConnection("api.resend.com", context=context, timeout=8)
-        try:
-            conn.request("POST", "/emails", body=body, headers={
-                "User-Agent": "Aethra/1.0", "Content-Type": "application/json",
-                "Authorization": "Bearer " + self.token,
-                "Idempotency-Key": hashlib.sha256(code.encode()).hexdigest(),
-            })
-            response = conn.getresponse()
-            response.read(8192)
-            if not 200 <= response.status < 300:
-                LOG.error('{"event":"mail_failed","alert":true,"status":%d}', response.status)
-        except (OSError, http.client.HTTPException):
-            # Do not log recipient, code, authorization headers or provider body.
-            LOG.error('{"event":"mail_failed","alert":true}')
-        finally:
-            conn.close()
 
 
 class R2:

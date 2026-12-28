@@ -26,32 +26,29 @@ class HostedTest(test_service.ServiceTest):
                 for _ in range(2):
                     db.execute(Path("deploy/postgres.sql").read_text())
         self.settings = Settings(self.database, test_service.ORIGIN, self.keys, 7,
-                                 self.admin, releases=self.root)
-        app = create_app(self.settings, lambda *args: self.mail.append(args), clock=lambda: self.now)
+                                 test_service.USERNAME, self.admin, releases=self.root)
+        app = create_app(self.settings, self.password, clock=lambda: self.now)
         self.server = app.state.service
         self.client = TestClient(app, base_url=test_service.ORIGIN)
         self.addCleanup(self.client.close)
 
     def test_cross_origin_headers_limits_and_audit(self):
         import psycopg
-        self.register()
+        self.sign_in()
         with self.database.connect() as db:
             self.assertGreater(verify_audit(db, self.keys)[0], 0)
         with self.assertRaises(psycopg.errors.InsufficientPrivilege), self.database.connect() as db:
             db.execute("DELETE FROM audit")
-        for _ in range(2):
-            self.web("send-code", purpose="recover", email=self.address)
-        self.web("send-code", 429, purpose="recover", email=self.address)
 
     def test_backup_restore_and_field_rotation(self):
         self.skipTest("SQLite-specific maintenance")
 
     def test_concurrent_refresh_revokes_family(self):
-        self.register()
+        self.sign_in()
         cookie = test_service.REFRESH+"="+self.client.cookies[test_service.REFRESH]
 
         def refresh(_):
-            with TestClient(create_app(self.settings, clock=lambda: self.now),
+            with TestClient(create_app(self.settings, self.password, clock=lambda: self.now),
                             base_url=test_service.ORIGIN) as client:
                 return client.post("/api/account/refresh", json={},
                                    headers={**test_service.WEB, "cookie":cookie})
