@@ -186,6 +186,54 @@ class ServiceTest(unittest.TestCase):
         self.now += 900
         self.web("refresh", 401)
 
+    def test_owner_inventory_and_device_reset(self):
+        self.sign_in()
+        self.web("inventory", 403)
+        self.web("reset-device", 403, lid=random_id())
+        self.enroll()
+        self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
+        unused = self.web("issue", days=0)
+        claimed = self.web("issue", days=30)
+        self.lid = self.web("redeem", key=claimed["key"])["lid"]
+        self.pair = self.web("pair", lid=self.lid)["code"].split(".")[1]
+        token = self.api("lease", **self.lease_args(self.pair))
+        foreign = random_id()
+        with self.server.transaction({}) as c:
+            c.db.execute("INSERT INTO users(uid,email_hash,email,password) VALUES(?,?,?,?)",
+                         (foreign, random_id(), b"", "!"))
+            c.db.execute("INSERT INTO licenses(lid,key_hash,days,uid,device) VALUES(?,?,0,?,?)",
+                         (random_id(), random_id(), foreign, random_id()))
+        records = self.web("inventory")["licenses"]
+        self.assertEqual(len(records), 3)
+        self.assertNotIn("key", str(records))
+        self.assertTrue(next(r for r in records if r["lid"] == self.lid)["paired"])
+        self.assertIsNone(next(r for r in records if r["lid"] == unused["lid"])["uid"])
+        foreign_lid = next(r["lid"] for r in records if r["uid"] == foreign)
+        self.web("reset-device", 409, lid=foreign_lid)
+        self.web("reset-device", 404, lid=random_id())
+        self.web("reset-device", 409, lid=unused["lid"])
+        self.web("reset-device", lid=self.lid)
+        self.api("premium", 403, **self.premium_args(token))
+        self.assertFalse(next(r for r in self.web("inventory")["licenses"] if r["lid"] == self.lid)["paired"])
+        self.web("reset-device", 409, lid=self.lid)
+        self.web("revoke", lid=unused["lid"])
+        self.assertTrue(next(r for r in self.web("inventory")["licenses"] if r["lid"] == unused["lid"])["revoked"])
+
+    def test_inventory_pagination(self):
+        self.sign_in()
+        self.enroll()
+        self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
+        with self.server.transaction({}) as c:
+            for i in range(101):
+                c.db.execute("INSERT INTO licenses(lid,key_hash,days) VALUES(?,?,0)",
+                             (encode(i.to_bytes(32, "big")), random_id()))
+        first = self.web("inventory")
+        self.assertEqual(len(first["licenses"]), 100)
+        self.assertEqual(first["next"], encode((99).to_bytes(32, "big")))
+        second = self.web("inventory", after=first["next"])
+        self.assertEqual(len(second["licenses"]), 1)
+        self.assertIsNone(second["next"])
+
     def test_password_rotation_revokes_sessions_and_keeps_mfa(self):
         self.sign_in()
         self.enroll()
