@@ -309,7 +309,9 @@ el('redeem').onsubmit = action(async data => {
 el('issue').onsubmit = action(async data => {
   const {lid, key} = await post('issue', {days:Number(data.days)})
   show('License generated', 'Save this key now. It is shown only once. License ID ' + lid, key, 'Copy key')
-  await loadInventory(1, 'all', '', lid)
+  // An expired session during refresh would close the only copy of this key.
+  await new Promise(resolve => dialog.addEventListener('close', resolve, {once:true}))
+  if (owner) await loadInventory(1, 'all', '', lid)
 })
 for (const id of ['leave', 'everywhere']) {
   el(id).onclick = action(async () => {

@@ -48,11 +48,16 @@ async function test() {
     const generate = async days => {
       await click('#admin')
       await page.selectOption('#issue select', days)
+      const requests = []
+      const observe = request => requests.push(new URL(request.url()).pathname)
+      page.on('request', observe)
       await click('#issue button')
       await page.locator('#output').waitFor()
       const id = (await page.locator('#resultHint').innerText()).split('License ID ')[1]
       const key = await page.locator('#result').innerText()
       assert(id && key)
+      page.off('request', observe)
+      assert(!requests.includes('/api/account/inventory'))
       await click('#dismiss')
       await rows.filter({hasText:id}).waitFor()
       return {id, key}
