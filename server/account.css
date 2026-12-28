@@ -3,7 +3,7 @@
 [hidden]{display:none!important}
 :root{color-scheme:dark;font:15px Inter,Arial,sans-serif;background:#020710;color:#f8fbff}
 body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 12%,#09346888,transparent 58%),radial-gradient(ellipse at bottom,#09264e55,transparent 60%);padding:0 6vw}
-header,.row,.brand{display:flex;align-items:center;justify-content:space-between}
+header,.brand{display:flex;align-items:center;justify-content:space-between}
 header{height:92px;max-width:1140px;margin:auto}
 a{color:#b4cbe5;text-decoration:none;font-size:14px}
 .brand{font-size:23px;font-weight:780;letter-spacing:-1px;gap:8px;color:white}
@@ -37,5 +37,5 @@ code{display:block;color:#9cdaff;overflow-wrap:anywhere;user-select:all;line-hei
 .license button+button{margin-top:14px}
 #status{max-width:480px;margin:18px auto;text-align:center;color:#9ed7ff}
 #status.error{color:#ffb4ad}
-@media(max-width:720px){.columns{grid-template-columns:1fr}header{height:72px}main{margin-top:24px}.row{flex-wrap:wrap;gap:15px}.link{font-size:13px}}
+@media(max-width:720px){.columns{grid-template-columns:1fr}header{height:72px}main{margin-top:24px}.link{font-size:13px}}
 .identity{margin:0 0 20px;font-size:14px;color:#a8bed6}.identity code{margin-top:8px}

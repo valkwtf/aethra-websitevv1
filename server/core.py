@@ -13,13 +13,15 @@ from fido2.webauthn import PublicKeyCredentialRpEntity
 
 from .postgres import Postgres
 from .turso import Turso
-from .security import Keys, audit_tag, password_hash, random_id, verify_audit
+from .security import Keys, audit_tag, decode, password_hash, random_id, verify_audit
 
 ROOT = Path(__file__).resolve().parent
 LOG = logging.getLogger("aethra.security")
 ACCESS = "__Host-aethra"
 REFRESH = "__Host-aethra-refresh"
 ID = r"[A-Za-z0-9_-]{43}"
+USERNAME = r"[A-Za-z0-9_.-]{1,64}"
+PASSWORD = r"[^\x00-\x1f]{1,256}"
 
 
 class Denied(Exception):
@@ -38,27 +40,23 @@ def field(data, name, pattern=ID):
     return value
 
 
-def email(data):
-    value = field(data, "email", r"[A-Za-z0-9_+.%'-]{1,64}@[A-Za-z0-9.-]{1,189}").lower()
-    local, domain = value.split("@")
-    require("." in domain and not local.startswith(".") and not local.endswith(".")
-            and ".." not in local and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
-                                          for part in domain.split(".")), 400, "Invalid email")
-    return value
-
-
 @dataclass(frozen=True)
 class Settings:
     database: Path | Postgres | Turso
     origin: str
     keys: Keys
     minimum: int
+    username: str
     admin: str = ""
     max_sessions: int = 1
     cooldown: int = 86400
     releases: Path | None = None
 
     def __post_init__(self):
+        if self.admin:
+            decode(self.admin, 32)
+        if not re.fullmatch(USERNAME, self.username):
+            raise ValueError("Invalid owner username")
         url = urlsplit(self.origin)
         if (url.scheme != "https" or not url.hostname or url.username or url.password
                 or self.origin != "https://" + url.netloc or self.minimum < 1
@@ -67,10 +65,17 @@ class Settings:
 
 
 class Service:
-    def __init__(self, settings, mailer, clock=time.time, storage=None):
+    def __init__(self, settings, owner_password, clock=time.time, storage=None):
+        if not re.fullmatch(PASSWORD, owner_password) or not owner_password.strip():
+            raise ValueError("Invalid owner password")
         self.storage = storage
-        self.config, self.keys, self.mailer, self.clock = settings, settings.keys, mailer, clock
-        self.dummy = password_hash(random_id())
+        self.config, self.keys, self.clock = settings, settings.keys, clock
+        # Keep an existing administrator's factors and licenses across upgrades.
+        self.owner_uid = settings.admin or self.keys.digest("owner", "uid")
+        self.password_hash = password_hash(owner_password)
+        # Scope cookies and tickets to the same credentials across cold starts.
+        self.token_scope = self.keys.digest("owner", json.dumps(
+            [self.owner_uid, settings.username, owner_password]))
         self.fido = Fido2Server(
             PublicKeyCredentialRpEntity(id=urlsplit(settings.origin).hostname, name="Aethra"),
             verify_origin=lambda origin: origin == settings.origin,
@@ -117,7 +122,6 @@ class Context:
     def __init__(self, service, db, now, cookies):
         self.service, self.db, self.now, self.cookies = service, db, now, cookies
         self.config, self.keys = service.config, service.keys
-        self.mail = None
         self.events = []
 
     def one(self, sql, *args):
@@ -147,7 +151,7 @@ class Context:
             raise Denied(429, "Too many attempts. Try again later.")
 
     def token_hash(self, raw):
-        return self.keys.digest("token", raw)
+        return self.keys.digest("token", self.service.token_scope + raw)
 
     def ticket(self, purpose, subject, payload, ttl=300):
         raw = random_id()
@@ -182,10 +186,8 @@ class Context:
         else:
             row = self.one("SELECT * FROM sessions WHERE access=? AND access_until>?",
                            self.token_hash(self.cookies.get(ACCESS, "")), self.now)
-        require(row and row["expires"] > self.now, 401, "Sign in again")
-        require(bool(row["admin"]) == (row["uid"] == self.config.admin), 401, "Role changed. Sign in again.")
-        if row["uid"] == self.config.admin:
-            require(row["mfa"] and row["active_at"] + 900 > self.now, 401, "Admin MFA required")
+        require(row and row["uid"] == self.service.owner_uid and row["expires"] > self.now
+                and row["active_at"] + 900 > self.now, 401, "Sign in again")
         self.db.execute("UPDATE sessions SET active_at=? WHERE sid=?", (self.now, row["sid"]))
         return row
 

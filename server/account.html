@@ -15,24 +15,12 @@
     <button id="leave" class="quiet" hidden>Sign out</button>
   </header>
   <main>
-    <div id="auth" class="panel">
-      <h1 id="heading">Sign in</h1>
+    <div id="auth" class="panel" inert>
+      <h1 id="heading">Owner sign in</h1>
       <form method="post" id="login">
-        <label>Email<input type="email" name="email" required autocomplete="username"></label>
+        <label>Username<input name="username" required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
         <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
         <button>Sign in</button>
-        <div class="row"><button type="button" class="link" id="register">Create account</button>
-          <button type="button" class="link" id="recover">Forgot password?</button></div>
-      </form>
-      <form method="post" id="send" hidden>
-        <label>Email<input type="email" name="email" autocomplete="email" required></label>
-        <button>Send verification code</button>
-      </form>
-      <form method="post" id="password" hidden>
-        <p>Check your inbox. If eligible, you’ll receive a code that expires in 15 minutes.</p>
-        <label>Email code<input name="code" required autocomplete="one-time-code"></label>
-        <label>New password<input type="password" name="password" required minlength="12" maxlength="256" placeholder="12 characters or more" autocomplete="new-password"></label>
-        <button>Save password</button>
       </form>
       <form method="post" id="mfa" hidden>
         <button id="useKey" type="button">Use a passkey</button>
@@ -45,7 +33,7 @@
     </div>
     <section id="dashboard" hidden>
       <h1>Your account</h1>
-      <p id="address"></p>
+      <p id="username"></p>
       <div class="columns">
         <div class="panel">
           <h2>Licenses</h2>
@@ -57,6 +45,7 @@
         </div>
         <div class="panel">
           <h2>Security</h2>
+          <p id="setup" hidden>Add a passkey or authenticator and sign in again to issue and revoke licenses.</p>
           <p id="factors"></p>
           <details class="identity"><summary>Account ID</summary><code id="uid"></code></details>
           <form method="post" id="enroll">

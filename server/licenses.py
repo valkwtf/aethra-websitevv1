@@ -12,7 +12,7 @@ from .security import decode, encode, random_id
 
 def admin(c):
     s = c.session()
-    require(s["uid"] == c.config.admin and s["mfa"])
+    require(s["mfa"], 403, "Admin MFA required")
     return s["uid"]
 
 
@@ -53,16 +53,16 @@ def redeem(c, data):
     return {"lid": row["lid"]}
 
 
-def active(c, lid, owner=None):
+def active(c, lid):
     row = c.one("SELECT * FROM licenses WHERE lid=?", lid)
-    require(row and row["uid"] and not row["revoked"] and (owner is None or row["uid"] == owner)
+    require(row and row["uid"] == c.service.owner_uid and not row["revoked"]
             and (row["expires"] is None or row["expires"] > c.now), 403, "License unavailable")
     return row
 
 
 def pair(c, data):
     uid, lid = c.session()["uid"], field(data, "lid")
-    row = active(c, lid, uid)
+    row = active(c, lid)
     require(not row["device"] or row["paused"], 409, "Reset the old device first")
     c.db.execute("DELETE FROM tickets WHERE purpose='pair' AND subject=?", (lid,))
     code = c.ticket("pair", lid, {})
@@ -72,7 +72,7 @@ def pair(c, data):
 
 def reset(c, data):
     uid, lid = c.session()["uid"], field(data, "lid")
-    row = active(c, lid, uid)
+    row = active(c, lid)
     require(row["device"] and row["reset_after"] <= c.now, 409, "Device reset unavailable")
     unbind(c, lid)
     c.db.execute("UPDATE licenses SET reset_after=? WHERE lid=?", (c.now+c.config.cooldown, lid))

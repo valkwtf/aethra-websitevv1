@@ -1,22 +1,22 @@
 'use strict'
 const el = id => document.getElementById(id)
-let purpose, challenge, enrollment
+let challenge, enrollment
 const statusText = (message = '', error = false) => {
   el('status').textContent = message
   el('status').classList.toggle('error', error)
 }
 
-function auth(form = 'login', heading = 'Sign in') {
+function auth(form = 'login', heading = 'Owner sign in') {
   el('dashboard').hidden = el('leave').hidden = true
   el('auth').hidden = el('back').hidden = false
   el('heading').textContent = heading
   el('cancel').hidden = form === 'login'
-  for (const id of ['login', 'password', 'send', 'mfa']) {
+  for (const id of ['login', 'mfa']) {
     el(id).reset()
     el(id).hidden = form !== id
   }
   el('licenses').replaceChildren()
-  el('address').textContent = el('uid').textContent = el('secret').textContent = ''
+  el('username').textContent = el('uid').textContent = el('secret').textContent = ''
   el('confirm').hidden = true
   el('enroll').hidden = false
   for (const f of el('dashboard').querySelectorAll('form')) f.reset()
@@ -113,32 +113,18 @@ async function dashboard() {
   const user = await post('me')
   el('auth').hidden = el('back').hidden = true
   el('dashboard').hidden = el('leave').hidden = false
-  el('address').textContent = user.email
+  el('username').textContent = user.username
   el('uid').textContent = user.uid
   el('factors').textContent = 'Authenticator ' + (user.totp ? 'enabled' : 'off') + ' · Passkeys ' + user.passkeys
   el('addTotp').hidden = user.totp
   el('admin').hidden = !user.admin
+  el('setup').hidden = user.admin
   el('licenses').replaceChildren()
   user.licenses.forEach(renderLicense)
   if (!user.licenses.length) add(el('licenses'), 'p', 'No licenses linked yet.')
 }
 
 el('cancel').onclick = () => auth()
-for (const kind of ['register', 'recover']) {
-  el(kind).onclick = () => {
-    purpose = kind
-    auth('send', kind === 'register' ? 'Create account' : 'Reset password')
-  }
-}
-el('send').onsubmit = action(async data => {
-  await post('send-code', {...data, purpose})
-  auth('password', 'Check your email')
-})
-el('password').onsubmit = action(async data => {
-  await post('password', {...data, purpose})
-  auth()
-  statusText('Password saved. Sign in to continue.')
-})
 el('login').onsubmit = action(async data => {
   challenge = await post('login', data)
   el('login').reset()
@@ -215,7 +201,6 @@ for (const id of ['leave', 'everywhere']) {
   })
 }
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload() })
-el('auth').inert = true
 dashboard().catch(error => {
   if (error.message !== 'Sign in again') statusText(error.message, true)
 }).finally(() => { el('auth').inert = false })

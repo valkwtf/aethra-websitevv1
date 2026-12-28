@@ -20,6 +20,7 @@ from server.security import Keys, encode, random_id, verify_audit
 
 ORIGIN = "https://aethra.example"
 WEB = {"Origin": ORIGIN, "X-Aethra": "1"}
+USERNAME = "test-owner"
 PASSWORD = "a temporary test password"
 
 
@@ -34,15 +35,15 @@ class ServiceTest(unittest.TestCase):
         self.master = os.urandom(32)
         self.keys = Keys(self.master, os.urandom(32))
         self.now = 1800000000
-        self.mail = []
-        self.admin = random_id()
+        self.admin = ""
+        self.password = PASSWORD
         self.start()
         self.private = Ed25519PrivateKey.generate()
         self.hardware, self.run_id = random_id(), random_id()
 
     def start(self):
-        self.settings = Settings(self.root/"db", ORIGIN, self.keys, 7, self.admin, releases=self.root)
-        app = create_app(self.settings, lambda *args: self.mail.append(args), clock=lambda: self.now)
+        self.settings = Settings(self.root/"db", ORIGIN, self.keys, 7, USERNAME, self.admin, releases=self.root)
+        app = create_app(self.settings, self.password, clock=lambda: self.now)
         self.server = app.state.service
         self.client = TestClient(app, base_url=ORIGIN)
         self.addCleanup(self.client.close)
@@ -57,16 +58,12 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(status, r.status_code, r.text)
         return r.text
 
-    def register(self, address="person@example.org"):
-        self.address = address
-        self.web("send-code", email=address, purpose="register")
-        code = self.mail[-1][2]
-        self.web("password", purpose="register", code=code, password=PASSWORD)
+    def sign_in(self):
         self.login()
         self.uid = self.web("me")["uid"]
 
     def login(self):
-        return self.web("login", email=self.address, password=PASSWORD)
+        return self.web("login", username=USERNAME, password=self.password)
 
     def enroll(self):
         result = self.web("enroll", kind="totp", password=PASSWORD)
@@ -76,10 +73,8 @@ class ServiceTest(unittest.TestCase):
         self.now += 30
 
     def setup_license(self):
-        self.register()
+        self.sign_in()
         self.enroll()
-        self.admin = self.uid
-        self.start()
         self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
         issued = self.web("issue", days=30)
         self.lid = self.web("redeem", key=issued["key"])["lid"]
@@ -158,7 +153,7 @@ class ServiceTest(unittest.TestCase):
         self.api("challenge", 403, lid=self.lid)
 
     def test_sessions_and_refresh_reuse(self):
-        self.register()
+        self.sign_in()
         self.web("issue", 403, days=30)
         old = self.client.cookies[REFRESH]
         self.now += 300
@@ -176,13 +171,9 @@ class ServiceTest(unittest.TestCase):
         self.web("me", 401)
 
     def test_admin_requires_mfa_and_times_out(self):
-        self.register()
-        self.admin = self.uid
-        self.start()
-        self.web("login", 403, email=self.address, password=PASSWORD)
-        self.admin = ""
-        self.start()
-        self.login()
+        self.sign_in()
+        self.assertFalse(self.web("me")["admin"])
+        self.web("issue", 403, days=0)
         self.enroll()
         self.admin = self.uid
         self.start()
@@ -195,21 +186,69 @@ class ServiceTest(unittest.TestCase):
         self.now += 900
         self.web("refresh", 401)
 
-    def test_recovery_revokes_and_keeps_mfa(self):
-        self.register()
+    def test_password_rotation_revokes_sessions_and_keeps_mfa(self):
+        self.sign_in()
         self.enroll()
         self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
-        self.web("send-code", purpose="recover", email=self.address)
-        code = self.mail[-1][2]
-        self.web("password", purpose="recover", password=PASSWORD+"!", code=code)
-        self.web("password", 403, purpose="recover", password=PASSWORD, code=code)
+        pending = self.login()["ticket"]
+        cookies = self.client.cookies
+        self.password = PASSWORD + "!"
+        self.start()
+        self.client.cookies.update(cookies)
         self.web("me", 401)
         self.web("refresh", 401)
-        self.web("login", 403, email=self.address, password=PASSWORD)
-        self.assertTrue(self.web("login", email=self.address, password=PASSWORD+"!")["totp"])
+        self.web("login", 403, username=USERNAME, password=PASSWORD)
+        self.now += 30
+        self.web("mfa", 403, ticket=pending, code=self.otp.generate(self.now).decode())
+        self.assertTrue(self.login()["totp"])
+
+    def test_only_owner_can_sign_in(self):
+        for purpose in ("register", "recover"):
+            self.web("send-code", 404, email="person@example.org", purpose=purpose)
+            self.web("password", 404, purpose=purpose, code=random_id(), password=PASSWORD)
+        self.web("login", 400, email="person@example.org", password=PASSWORD)
+        self.web("login", 403, username="other", password=PASSWORD)
+        self.web("login", 403, username=USERNAME, password="wrong")
+        with self.server.transaction({}) as c:
+            self.assertEqual(c.one("SELECT count(*) FROM users")[0], 0)
+
+        def first_login(_):
+            return self.client.post("/api/account/login", headers=WEB,
+                                    json={"username": USERNAME, "password": PASSWORD}).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(list(pool.map(first_login, range(2))), [200, 200])
+        self.assertEqual(self.web("me")["username"], USERNAME)
+        with self.server.transaction({}) as c:
+            self.assertEqual(c.one("SELECT count(*) FROM users")[0], 1)
+
+    def test_existing_non_owner_loses_access(self):
+        self.sign_in()
+        old_uid = self.uid
+        cookies = self.client.cookies
+        lid = random_id()
+        self.admin = random_id()
+        with self.server.transaction({}) as c:
+            c.db.execute("INSERT INTO users(uid,email_hash,email,password) VALUES(?,?,?,?)",
+                         (self.admin, random_id(), b"", "!"))
+            c.db.execute("INSERT INTO licenses(lid,key_hash,days,uid) VALUES(?,?,0,?)",
+                         (lid, random_id(), old_uid))
+        self.start()
+        self.client.cookies.update(cookies)
+        self.web("me", 401)
+        self.web("refresh", 401)
+        self.api("challenge", 403, lid=lid)
+        self.sign_in()
+        self.assertEqual(self.uid, self.admin)
+        self.assertEqual(self.web("me")["licenses"], [])
+
+    def test_login_limit(self):
+        for _ in range(10):
+            self.web("login", 403, username=USERNAME, password="wrong")
+        self.web("login", 429, username=USERNAME, password=PASSWORD)
 
     def test_cross_origin_headers_limits_and_audit(self):
-        self.register()
+        self.sign_in()
         for path in ("/server/schema.sql", "/.git/config", "/premium.zip"):
             self.assertEqual(self.client.get(path).status_code, 404)
         for headers in ({}, {"origin": ORIGIN}, {**WEB,"origin":"https://other.example"}):
@@ -218,13 +257,10 @@ class ServiceTest(unittest.TestCase):
         self.assertIn("script-src 'self'", resp.headers["content-security-policy"])
         self.assertIn("Strict-Transport-Security", resp.headers)
         self.assertNotIn("Access-Control-Allow-Origin", resp.headers)
-        for _ in range(2):
-            self.web("send-code", purpose="recover", email=self.address)
-        self.web("send-code", 429, purpose="recover", email=self.address)
         with closing(self.server.connect()) as db:
             self.assertGreater(verify_audit(db, self.keys)[0], 0)
-            self.assertIn("m=65536,t=3", db.execute("SELECT password FROM users").fetchone()[0])
-            self.assertNotIn(self.address.encode(), db.execute("SELECT email FROM users").fetchone()[0])
+            self.assertIn("m=65536,t=3", self.server.password_hash)
+            self.assertNotIn(USERNAME.encode(), db.execute("SELECT email FROM users").fetchone()[0])
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("DELETE FROM audit")
             db.execute("DROP TRIGGER immutable_audit_update")
@@ -238,7 +274,7 @@ class ServiceTest(unittest.TestCase):
         from fido2.webauthn import (
             AttestationObject, AttestedCredentialData, AuthenticatorData, CollectedClientData,
         )
-        self.register()
+        self.sign_in()
         enroll = self.web("enroll", kind="passkey", password=PASSWORD)
         private = ec.generate_private_key(ec.SECP256R1())
         key_id = os.urandom(32)
@@ -264,7 +300,7 @@ class ServiceTest(unittest.TestCase):
     def test_backup_restore_and_field_rotation(self):
         from cryptography.exceptions import InvalidTag
         from server.maintenance import backup, restore, rotate
-        self.register()
+        self.sign_in()
         self.enroll()
         snap, restored = self.root / "backup", self.root / "restored.db"
         key = os.urandom(32)
@@ -281,7 +317,7 @@ class ServiceTest(unittest.TestCase):
             new = Keys(self.master, field_key=os.urandom(32))
             rotate(db, self.keys, new)
             after = db.execute("SELECT email,totp FROM users").fetchone()
-            self.assertEqual(new.open("email:"+uid, after[0]), self.address.encode())
+            self.assertEqual(new.open("email:"+uid, after[0]), USERNAME.encode())
             self.assertEqual(new.open("totp:"+uid, after[1]), self.keys.open("totp:"+uid, totp))
             with self.assertRaises(InvalidTag):
                 self.keys.open("email:"+uid, after[0])

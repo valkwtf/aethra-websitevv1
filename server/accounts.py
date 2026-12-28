@@ -8,49 +8,14 @@ from fido2.webauthn import (
 )
 from starlette.responses import JSONResponse
 
-from .core import ACCESS, REFRESH, Denied, email, field, require
-from .security import check_totp, decode, password_hash, random_id, verify_password
+from .core import ACCESS, PASSWORD, REFRESH, USERNAME, Denied, field, require
+from .security import check_totp, decode, random_id, verify_password
 
 UV = UserVerificationRequirement.REQUIRED
 
 
-def send_code(c, data):
-    address = email(data)
-    kind = field(data, "purpose", "register|recover")
-    index = c.keys.digest("email", address)
-    c.limit("mail", index, 3, 900)
-    user = c.one("SELECT uid FROM users WHERE email_hash=?", index)
-    if (kind == "register") == (user is None):
-        subject = user["uid"] if user else index
-        code = c.ticket(kind, subject, address, 900)
-        c.mail = (address, kind, code)
-        c.audit("mail_requested", subject, kind)
-    return {"ok": True}
-
-
-def set_password(c, data):
-    kind = field(data, "purpose", "register|recover")
-    password = field(data, "password", r"[^\x00-\x1f]{12,256}")
-    subject, address = c.consume(kind, field(data, "code"))
-    index = c.keys.digest("email", address)
-    if kind == "register":
-        require(not c.one("SELECT 1 FROM users WHERE email_hash=?", index))
-        uid = random_id()
-        c.db.execute("INSERT INTO users(uid,email_hash,email,password) VALUES(?,?,?,?)",
-                     (uid, index, c.keys.seal("email:"+uid, address.encode()), password_hash(password)))
-    else:
-        uid = subject
-        c.db.execute("UPDATE users SET password=? WHERE uid=?", (password_hash(password), uid))
-        c.revoke_user(uid)
-        c.db.execute("UPDATE licenses SET paused=1 WHERE uid=?", (uid,))
-    c.db.execute("DELETE FROM tickets WHERE subject=? AND purpose=?", (subject, kind))
-    c.audit(kind, uid, alert=kind == "recover")
-    return {"ok": True}
-
-
 def issue_session(c, uid, mfa, previous=None):
-    admin = uid == c.config.admin
-    require(not admin or mfa, 403, "Admin MFA required")
+    require(uid == c.service.owner_uid)
     access, refresh = random_id(), random_id()
     if previous:
         sid, expires = previous["sid"], previous["expires"]
@@ -59,9 +24,9 @@ def issue_session(c, uid, mfa, previous=None):
                      (c.token_hash(access), c.now+300, sid))
     else:
         sid = random_id()
-        expires = c.now + (3600 if admin else 30*86400)
+        expires = c.now + 3600
         c.db.execute("INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?)",
-                     (sid, uid, c.token_hash(access), c.now+300, expires, c.now, int(mfa), int(admin)))
+                     (sid, uid, c.token_hash(access), c.now+300, expires, c.now, int(mfa), int(mfa)))
         c.audit("login", uid, "mfa" if mfa else "password")
     c.db.execute("INSERT INTO refresh(digest,sid) VALUES(?,?)", (c.token_hash(refresh), sid))
     response = JSONResponse({"ok": True})
@@ -96,15 +61,22 @@ def credentials(c, uid):
 
 
 def login(c, data):
-    index = c.keys.digest("email", email(data))
-    password = field(data, "password", r"[^\x00-\x1f]{1,256}")
+    username = field(data, "username", USERNAME)
+    password = field(data, "password", PASSWORD)
+    index = c.keys.digest("owner", "login:" + username)
     c.limit("login", index, 10, 300)
-    user = c.one("SELECT * FROM users WHERE email_hash=?", index)
-    valid = verify_password(password, user["password"] if user else c.service.dummy)
-    if not valid or not user:
+    if not verify_password(password, c.service.password_hash) or username != c.config.username:
         c.audit("login_denied", index)
         raise Denied(403, "Invalid credentials")
-    uid = user["uid"]
+    uid = c.service.owner_uid
+    user = c.one("SELECT totp FROM users WHERE uid=?", uid)
+    if not user:
+        require(not c.config.admin, 503, "Configured owner account is missing")
+        # Reuse the existing schema. Credentials come exclusively from server settings.
+        c.db.execute("""INSERT INTO users(uid,email_hash,email,password) VALUES(?,?,?,'!')
+                        ON CONFLICT(uid) DO NOTHING""",
+                     (uid, index, c.keys.seal("email:"+uid, username.encode())))
+        user = c.one("SELECT totp FROM users WHERE uid=?", uid)
     keys = credentials(c, uid)
     if not keys and not user["totp"]:
         return issue_session(c, uid, False)
@@ -116,7 +88,7 @@ def login(c, data):
 
 
 def mfa(c, data):
-    uid, state = c.consume("login", field(data, "ticket"))
+    uid, state = c.consume("login", field(data, "ticket"), c.service.owner_uid)
     c.limit("mfa", uid, 6, 300)
     user = c.one("SELECT * FROM users WHERE uid=?", uid)
     if "credential" in data and state:
@@ -150,7 +122,7 @@ def enroll(c, data):
     uid = session["uid"]
     c.limit("enroll", uid, 6, 300)
     user = c.one("SELECT * FROM users WHERE uid=?", uid)
-    require(verify_password(field(data, "password", r"[^\x00-\x1f]{1,256}"), user["password"]))
+    require(verify_password(field(data, "password", PASSWORD), c.service.password_hash))
     kind = field(data, "kind", "totp|passkey")
     keys = credentials(c, uid)
     require(session["mfa"] or (not user["totp"] and not keys))
@@ -161,9 +133,9 @@ def enroll(c, data):
         state = secret
     else:
         require(len(keys) < 10)
-        address = c.keys.open("email:"+uid, user["email"]).decode()
+        username = c.config.username
         options, state = c.service.fido.register_begin(
-            PublicKeyCredentialUserEntity(id=decode(uid), name=address, display_name=address),
+            PublicKeyCredentialUserEntity(id=decode(uid), name=username, display_name=username),
             credentials=keys, user_verification=UV, resident_key_requirement=ResidentKeyRequirement.PREFERRED)
         result = {"options": dict(options)["publicKey"]}
     result["ticket"] = c.ticket("enroll-"+kind, uid, [session["sid"], state], 180)
@@ -203,7 +175,7 @@ def me(c, data):
     user = c.one("SELECT * FROM users WHERE uid=?", uid)
     licenses = c.db.execute("""SELECT lid,days,expires,revoked,device IS NOT NULL AS paired,paused,reset_after
                                FROM licenses WHERE uid=?""", (uid,))
-    return {"uid": uid, "email": c.keys.open("email:"+uid, user["email"]).decode(),
+    return {"uid": uid, "username": c.config.username,
             "totp": bool(user["totp"]), "passkeys": len(credentials(c, uid)),
-            "admin": uid == c.config.admin and bool(session["mfa"]),
+            "admin": bool(session["mfa"]),
             "licenses": [dict(row) for row in licenses]}

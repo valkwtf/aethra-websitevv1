@@ -31,12 +31,14 @@ def java_tool(name, module, *args):
 
 def fixture(td, origin):
     keys = Keys(os.urandom(32), os.urandom(32))
-    settings = Settings(td / "db", origin, keys, 7, releases=td)
-    app = create_app(settings, lambda address, kind, code: (td / "mail").write_text(code))
-    uid, lid = random_id(), random_id()
+    settings = Settings(td / "db", origin, keys, 7, "test-owner", releases=td)
+    password = random_id()
+    (td/"password").write_text(password)
+    app = create_app(settings, password)
+    uid, lid = app.state.service.owner_uid, random_id()
     with app.state.service.transaction({}) as c:
         c.db.execute("INSERT INTO users(uid,email_hash,email,password) VALUES(?,?,?,?)",
-                     (uid, random_id(), b"", c.service.dummy))
+                     (uid, random_id(), b"", "!"))
         c.db.execute("INSERT INTO licenses(lid,key_hash,days,uid) VALUES(?,?,0,?)", (lid, random_id(), uid))
         (td/"pair").write_text(lid+"."+c.ticket("pair", lid, {}))
     (td/"issuer.der").write_bytes(keys.signer.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo))
