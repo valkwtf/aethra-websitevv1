@@ -48,9 +48,9 @@ class ServiceTest(unittest.TestCase):
         self.client = TestClient(app, base_url=ORIGIN)
         self.addCleanup(self.client.close)
 
-    def web(self, name, status=200, **args):
+    def web(self, name, expected_status=200, **args):
         r = self.client.post("/api/account/"+name, headers=WEB, json=args)
-        self.assertEqual(status, r.status_code, r.text)
+        self.assertEqual(expected_status, r.status_code, r.text)
         return r.json()
 
     def api(self, name, status=200, **args):
@@ -219,20 +219,58 @@ class ServiceTest(unittest.TestCase):
         self.web("revoke", lid=unused["lid"])
         self.assertTrue(next(r for r in self.web("inventory")["licenses"] if r["lid"] == unused["lid"])["revoked"])
 
+    def test_persisted_key_can_be_redeemed_after_restart(self):
+        self.sign_in()
+        self.enroll()
+        self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
+        issued = self.web("issue", days=90)
+        cookies = self.client.cookies
+        self.start()
+        self.client.cookies.update(cookies)
+        with self.server.transaction({}) as c:
+            row = c.one("SELECT key_hash,days,uid FROM licenses WHERE lid=?", issued["lid"])
+            self.assertEqual(row["key_hash"], self.keys.digest("license", issued["key"]))
+            self.assertEqual(row["days"], 90)
+            self.assertIsNone(row["uid"])
+        self.assertEqual(self.web("inventory", status="unused")["licenses"][0]["lid"], issued["lid"])
+        self.assertEqual(self.web("redeem", key=issued["key"])["lid"], issued["lid"])
+        self.web("redeem", 403, key=issued["key"])
+        self.assertEqual(self.web("inventory", status="redeemed")["licenses"][0]["expires"],
+                         self.now + 90*86400)
+
     def test_inventory_pagination(self):
         self.sign_in()
         self.enroll()
         self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
+        self.assertEqual(self.web("inventory")["licenses"], [])
+        ids = [f"test_{i:038d}" for i in range(11)]
         with self.server.transaction({}) as c:
-            for i in range(101):
-                c.db.execute("INSERT INTO licenses(lid,key_hash,days) VALUES(?,?,0)",
-                             (encode(i.to_bytes(32, "big")), random_id()))
+            for lid in ids:
+                c.db.execute("INSERT INTO licenses(lid,key_hash,days,uid) VALUES(?,?,0,?)",
+                             (lid, random_id(), self.uid))
         first = self.web("inventory")
-        self.assertEqual(len(first["licenses"]), 100)
-        self.assertEqual(first["next"], encode((99).to_bytes(32, "big")))
-        second = self.web("inventory", after=first["next"])
-        self.assertEqual(len(second["licenses"]), 1)
-        self.assertIsNone(second["next"])
+        self.assertEqual(first["pages"], 3)
+        self.assertEqual(first["counts"], {"all": 11, "redeemed": 11})
+        self.assertEqual(len(self.web("me")["licenses"]), 5)
+        self.assertNotIn("licenses", self.web("me", profileOnly=True))
+        second = self.web("inventory", page=2)
+        last = self.web("inventory", page=3)
+        self.assertEqual([len(r["licenses"]) for r in (first, second, last)], [5, 5, 1])
+        self.assertEqual([r["lid"] for r in first["licenses"]+second["licenses"]+last["licenses"]], ids)
+        self.assertEqual(self.web("inventory", after=first["next"])["licenses"], second["licenses"])
+        self.assertIsNone(last["next"])
+        self.assertEqual(self.web("inventory", focus=ids[-1]), last)
+        self.assertEqual(self.web("inventory", page=1), first)
+        self.assertEqual(self.web("inventory", prefix=ids[6])["licenses"][0]["lid"], ids[6])
+        self.web("revoke", lid=ids[-1])
+        filtered = self.web("inventory", status="redeemed", page=3)
+        self.assertEqual(filtered["page"], 2)
+        self.assertEqual(filtered["counts"]["revoked"], 1)
+        self.assertIsNone(filtered["next"])
+        for page in (True, -1, 0, "2"):
+            self.web("inventory", 400, page=page)
+        self.web("inventory", 400, status="invalid")
+        self.web("inventory", 400, prefix="%")
 
     def test_password_rotation_revokes_sessions_and_keeps_mfa(self):
         self.sign_in()
