@@ -27,6 +27,30 @@ def issue(c, data):
     return {"lid": lid, "key": key}
 
 
+def inventory(c, data):
+    admin(c)
+    cursor = field(data, "after") if "after" in data else ""
+    rows = c.db.execute("""SELECT lid,days,uid,expires,revoked,
+                           device IS NOT NULL AS paired,paused,reset_after
+                           FROM licenses WHERE lid>? ORDER BY lid LIMIT 101""", (cursor,))
+    licenses = [dict(row) for row in rows]
+    more = len(licenses) > 100
+    licenses = licenses[:100]
+    return {"licenses": licenses, "next": licenses[-1]["lid"] if more else None}
+
+
+def reset_device(c, data):
+    uid, lid = admin(c), field(data, "lid")
+    row = c.one("SELECT uid,device,revoked FROM licenses WHERE lid=?", lid)
+    require(row, 404, "License not found")
+    require(row["uid"] == uid and row["device"] and not row["revoked"],
+            409, "No active paired device")
+    unbind(c, lid)
+    c.db.execute("UPDATE licenses SET reset_after=? WHERE lid=?", (c.now+c.config.cooldown, lid))
+    c.audit("admin_device_reset", uid, lid, alert=True)
+    return {"ok": True}
+
+
 def unbind(c, lid):
     c.db.execute("DELETE FROM leases WHERE lid=?", (lid,))
     c.db.execute("DELETE FROM tickets WHERE subject=?", (lid,))

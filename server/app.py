@@ -25,6 +25,7 @@ WEB = {
     "logout": accounts.logout, "me": accounts.me, "enroll": accounts.enroll,
     "confirm": accounts.confirm, "redeem": licenses.redeem, "pair": licenses.pair,
     "reset": licenses.reset, "issue": licenses.issue, "revoke": licenses.revoke,
+    "inventory": licenses.inventory, "reset-device": licenses.reset_device,
 }
 CLIENT = {"challenge": licenses.challenge, "lease": licenses.lease, "premium": licenses.premium}
 ASSETS = {"site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "account.js", "account.css"}

@@ -1,6 +1,6 @@
 'use strict'
 const el = id => document.getElementById(id)
-let challenge, enrollment
+let challenge, enrollment, nextLicense
 const statusText = (message = '', error = false) => {
   el('status').textContent = message
   el('status').classList.toggle('error', error)
@@ -16,6 +16,9 @@ function auth(form = 'login', heading = 'Owner sign in') {
     el(id).hidden = form !== id
   }
   el('licenses').replaceChildren()
+  el('inventory').replaceChildren()
+  nextLicense = null
+  el('moreLicenses').hidden = true
   el('username').textContent = el('uid').textContent = el('secret').textContent = ''
   el('confirm').hidden = true
   el('enroll').hidden = false
@@ -109,6 +112,48 @@ function renderLicense(item) {
   }
 }
 
+function renderManagedLicense(item, ownerUid) {
+  const {lid, days, uid, expires, revoked, paired, paused} = item
+  const box = add(el('inventory'), 'div', '')
+  box.className = 'license'
+  add(box, 'strong', days ? days + ' days' : 'Lifetime')
+  add(box, 'code', lid)
+  const expired = expires && expires * 1000 <= Date.now()
+  const state = revoked ? 'Revoked' : expired ? 'Expired' : uid ? 'Redeemed' : 'Unredeemed'
+  const holder = uid === ownerUid ? ' · Owner' : uid ? ' · Inaccessible legacy account' : ''
+  add(box, 'p', state + holder + (expires ? ' · Expires ' + new Date(expires * 1000).toLocaleDateString() : '') +
+    (paired ? ' · Device paired' : '') + (paused ? ' · Paused' : ''))
+  if (!revoked) {
+    const revoke = add(box, 'button', 'Revoke')
+    revoke.className = 'quiet'
+    revoke.onclick = action(async () => {
+      if (!confirm('Permanently revoke this license and end all client sessions?')) return
+      await post('revoke', {lid})
+      await dashboard()
+      statusText('License revoked.')
+    })
+  }
+  if (!revoked && paired && uid === ownerUid) {
+    const reset = add(box, 'button', 'Reset device / HWID')
+    reset.className = 'quiet'
+    reset.onclick = action(async () => {
+      if (!confirm('Disconnect this device and end its sessions?')) return
+      await post('reset-device', {lid})
+      await dashboard()
+      statusText('Device disconnected.')
+    })
+  }
+}
+
+async function loadInventory(ownerUid, after = '') {
+  const result = await post('inventory', after ? {after} : {})
+  if (!after) el('inventory').replaceChildren()
+  result.licenses.forEach(item => renderManagedLicense(item, ownerUid))
+  if (!result.licenses.length && !after) add(el('inventory'), 'p', 'No licenses issued yet.')
+  nextLicense = result.next
+  el('moreLicenses').hidden = !nextLicense
+}
+
 async function dashboard() {
   const user = await post('me')
   el('auth').hidden = el('back').hidden = true
@@ -122,6 +167,12 @@ async function dashboard() {
   el('licenses').replaceChildren()
   user.licenses.forEach(renderLicense)
   if (!user.licenses.length) add(el('licenses'), 'p', 'No licenses linked yet.')
+  if (user.admin) await loadInventory(user.uid)
+  else {
+    el('inventory').replaceChildren()
+    nextLicense = null
+    el('moreLicenses').hidden = true
+  }
 }
 
 el('cancel').onclick = () => auth()
@@ -182,9 +233,13 @@ el('redeem').onsubmit = action(async data => {
   el('redeem').reset()
   await dashboard()
 })
+el('moreLicenses').onclick = action(async () => {
+  if (nextLicense) await loadInventory(el('uid').textContent, nextLicense)
+})
 el('issue').onsubmit = action(async data => {
   const {lid, key} = await post('issue', {days:Number(data.days)})
   show('License issued', 'Save the key now. It is shown only once. License ID ' + lid, key)
+  await loadInventory(el('uid').textContent)
 })
 el('revoke').onsubmit = action(async data => {
   if (confirm('Permanently revoke this license and end all client sessions?')) {
