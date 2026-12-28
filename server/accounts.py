@@ -9,6 +9,7 @@ from fido2.webauthn import (
 from starlette.responses import JSONResponse
 
 from .core import ACCESS, PASSWORD, REFRESH, USERNAME, Denied, field, require
+from .licenses import license_page
 from .security import check_totp, decode, random_id, verify_password
 
 UV = UserVerificationRequirement.REQUIRED
@@ -173,9 +174,8 @@ def me(c, data):
     session = c.session()
     uid = session["uid"]
     user = c.one("SELECT * FROM users WHERE uid=?", uid)
-    licenses = c.db.execute("""SELECT lid,days,expires,revoked,device IS NOT NULL AS paired,paused,reset_after
-                               FROM licenses WHERE uid=?""", (uid,))
-    return {"uid": uid, "username": c.config.username,
-            "totp": bool(user["totp"]), "passkeys": len(credentials(c, uid)),
-            "admin": bool(session["mfa"]),
-            "licenses": [dict(row) for row in licenses]}
+    profile = {"uid": uid, "username": c.config.username, "totp": bool(user["totp"]),
+               "passkeys": len(credentials(c, uid)), "admin": bool(session["mfa"])}
+    if data.get("profileOnly") is not True:
+        profile.update(license_page(c, data, owner=uid))
+    return profile

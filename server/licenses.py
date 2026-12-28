@@ -9,6 +9,8 @@ from starlette.responses import FileResponse, PlainTextResponse
 from .core import ID, Denied, field, require
 from .security import decode, encode, random_id
 
+PAGE_SIZE = 5
+
 
 def admin(c):
     s = c.session()
@@ -27,16 +29,62 @@ def issue(c, data):
     return {"lid": lid, "key": key}
 
 
+def license_page(c, data, owner=None):
+    page = data.get("page", 1)
+    require(type(page) is int and page > 0, 400, "Invalid page")
+    prefix = field(data, "prefix", r"[A-Za-z0-9_-]{0,43}") if "prefix" in data else ""
+    status = data.get("status", "all")
+    require(status in ("all", "unused", "redeemed", "expired", "revoked"), 400, "Invalid status")
+
+    # Both queries run in one transaction. Restrict the pre-MFA view to the owner's licenses.
+    source = """WITH inventory AS (
+        SELECT lid,days,uid,expires,revoked,device IS NOT NULL AS paired,paused,reset_after,
+               CASE WHEN revoked=1 THEN 'revoked'
+                    WHEN expires<=? THEN 'expired'
+                    WHEN uid IS NULL THEN 'unused' ELSE 'redeemed' END AS state
+        FROM licenses WHERE 1=1"""
+    args = [c.now]
+    if owner is not None:
+        source += " AND uid=?"
+        args.append(owner)
+    if prefix:
+        source += " AND substr(lid,1,?)=?"
+        args.extend([len(prefix), prefix])
+    source += ") "
+    # Locate new keys and support the original 'after' cursor without returning the full list.
+    require("focus" not in data or "after" not in data, 400, "Choose one page anchor")
+    anchor = "after" if "after" in data else "focus"
+    boundary = field(data, anchor) if anchor in data else ""
+    comparison = "<=" if anchor == "after" else "<"
+    summary = c.db.execute(source + f"""SELECT state,count(*) AS amount,
+        count(CASE WHEN lid{comparison}? THEN 1 END) AS preceding
+        FROM inventory GROUP BY state""", (*args, boundary))
+    counts = {}
+    preceding = 0
+    for row in summary:
+        counts[row["state"]] = row["amount"]
+        if status in ("all", row["state"]):
+            preceding += row["preceding"]
+    counts["all"] = sum(counts.values())
+    total = counts.get(status, 0)
+    pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+    query = source + "SELECT * FROM inventory WHERE 1=1"
+    if status != "all":
+        query += " AND state=?"
+        args.append(status)
+    if boundary:
+        page = preceding // PAGE_SIZE + 1
+    page = min(page, pages)
+    offset = preceding if anchor == "after" else (page - 1) * PAGE_SIZE
+    rows = c.db.execute(query + " ORDER BY lid LIMIT ? OFFSET ?", (*args, PAGE_SIZE, offset))
+    items = [dict(row) for row in rows]
+    return {"licenses": items, "page": page, "pages": pages, "counts": counts,
+            "next": items[-1]["lid"] if offset + PAGE_SIZE < total else None}
+
+
 def inventory(c, data):
     admin(c)
-    cursor = field(data, "after") if "after" in data else ""
-    rows = c.db.execute("""SELECT lid,days,uid,expires,revoked,
-                           device IS NOT NULL AS paired,paused,reset_after
-                           FROM licenses WHERE lid>? ORDER BY lid LIMIT 101""", (cursor,))
-    licenses = [dict(row) for row in rows]
-    more = len(licenses) > 100
-    licenses = licenses[:100]
-    return {"licenses": licenses, "next": licenses[-1]["lid"] if more else None}
+    return license_page(c, data)
 
 
 def reset_device(c, data):
