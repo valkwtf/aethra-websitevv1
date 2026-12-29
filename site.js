@@ -38,6 +38,33 @@ function modal(title,message,body=''){
  $('.close').ariaLabel=tr('Close','Закрыть')
  $('dialog').showModal()
 }
+function orderModal(name,term,amount,featured){
+ const box=$('dialog')
+ box.classList.add('order')
+ box.addEventListener('close',()=>box.classList.remove('order'),{once:true})
+ $('#content').innerHTML=`
+ <div class="order-head"><span class="order-brand"><i class="logo"></i>Aethra Client</span></div>
+ <h2 id="modal-title">${tr('Complete your purchase','Завершите покупку')}</h2>
+ <div class="order-plan">
+  <div class="order-plan-copy">
+   <small>${tr('Selected plan','Выбранный тариф')}</small>
+   <div class="order-plan-name"><strong>${name}</strong>${featured?`<span class="order-badge">${tr('Best value','Выгоднее всего')}</span>`:''}</div>
+   <span>${term}</span>
+  </div>
+  <div class="order-price"><strong>${amount}</strong><small>${currency}</small></div>
+ </div>
+ <ol class="order-steps">
+  <li><span aria-hidden="true">1</span><b>${tr('Join Discord','Вступите в Discord')}</b></li>
+  <li><span aria-hidden="true">2</span><b>${tr('Open a ticket','Создайте тикет')}</b></li>
+  <li><span aria-hidden="true">3</span><b>${tr('Confirm payment','Подтвердите оплату')}</b></li>
+ </ol>
+ <a class="btn primary order-cta" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${discordIcon}${tr('Continue in Discord','Продолжить в Discord')}</a>
+ <button class="back-plans" type="button">${tr('Back to plans','Вернуться к тарифам')}</button>
+ <p class="order-note">${tr('Mention your plan in the ticket. No card details are entered on this site.','Укажите тариф в тикете. Платёжные данные на сайте не вводятся.')}</p>`
+ $('.close').ariaLabel=tr('Close','Закрыть')
+ $('.back-plans').onclick=()=>box.close()
+ box.showModal()
+}
 function plans(){
  const names=tr(['1 Month','3 Months','Lifetime'],['1 месяц','3 месяца','Навсегда'])
  const terms=tr(['30 days','90 days','One-time purchase'],['30 дней','90 дней','Разовая покупка'])
@@ -61,8 +88,13 @@ function plans(){
   <ul class="plan-perks">
    ${perks.map(perk=>`<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${perk}</li>`).join('')}
   </ul>
-  <a class="btn ${i===2?'primary':''}" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</a>
+  <a class="btn ${i===2?'primary':''} plan-buy" href="${discordInvite}" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-controls="modal" aria-label="${tr('Buy','Купить')} ${name} ${tr('via Discord','через Discord')}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</a>
  </div>`
+ card.querySelector('.plan-buy').onclick=e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+  e.preventDefault()
+  orderModal(name,terms[i],amount,i===2)
+ }
  if(!card.parentNode)$('.plans').append(card)
  })
 }
