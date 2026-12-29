@@ -148,31 +148,9 @@ const links=all('nav a')
 const indicator=$('nav i')
 const header=$('header')
 let currentLink
-let glide
-function positionIndicator(animate=false){
- const left=currentLink.offsetLeft+'px'
- const width=currentLink.offsetWidth+'px'
- if(!motion.matches && indicator.style.left===left && indicator.style.width===width) return
- // Start from the visible lens, even when a new section interrupts a glide.
- const from=indicator.getBoundingClientRect()
- glide?.cancel()
- indicator.style.left=left
- indicator.style.width=width
- if(!animate || motion.matches || !from.width) return
-
- const to=currentLink.getBoundingClientRect()
- const distance=from.left+from.width/2-(to.left+to.width/2)
- if(!to.width || !to.height || Math.abs(distance)<1) return
- const stretch=(from.width+to.width)/2+Math.min(54,Math.abs(distance)*.44)
- const overshoot=-Math.sign(distance)*4
- const movingRight=distance<0
- glide=indicator.animate([
-  {transform:`translateX(${distance}px) scale(${from.width/to.width},${from.height/to.height})`,
-   backgroundPositionX:movingRight?'100%':'0%',easing:'ease-in'},
-  {offset:.35,transform:`translateX(${distance*.5}px) scale(${stretch/to.width},.84)`,easing:'ease-out'},
-  {offset:.72,transform:`translateX(${overshoot}px) scale(.96,1.06)`,easing:'ease-in-out'},
-  {transform:'none',backgroundPositionX:movingRight?'0%':'100%'}
- ],{duration:480})
+function positionIndicator(){
+ indicator.style.transform='translateX('+currentLink.offsetLeft+'px)'
+ indicator.style.width=currentLink.offsetWidth+'px'
 }
 function track(){
  const marker=Math.max(header.offsetHeight+1,innerHeight*.38)
@@ -182,7 +160,7 @@ function track(){
   currentLink?.removeAttribute('aria-current')
   currentLink=active
   active.setAttribute('aria-current','location')
-  positionIndicator(true)
+  positionIndicator()
  }
  header.classList.toggle('scrolled',scrollY>48)
  canvas.style.opacity=Math.max(0,1-scrollY/innerHeight)
