@@ -34,9 +34,13 @@ public final class LicenseClient implements AutoCloseable {
     /** Supply a stable, platform-specific machine identifier. Only a scoped digest leaves this process. */
     public LicenseClient(URI origin, PublicKey issuer, int build, String lid,
                          KeyPair device, String machineId) throws GeneralSecurityException {
-        if (!"https".equals(origin.getScheme()) || origin.getHost() == null || origin.getUserInfo() != null
-                || origin.getQuery() != null || origin.getFragment() != null || !origin.getPath().isEmpty()
-                || build < 1 || !lid.matches(ID) || machineId.isBlank()) {
+        this(origin, issuer, build, lid, device, machineId, null);
+    }
+
+    private LicenseClient(URI origin, PublicKey issuer, int build, String lid,
+                          KeyPair device, String machineId, HttpClient transport) throws GeneralSecurityException {
+        validateOrigin(origin);
+        if (build < 1 || !lid.matches(ID) || machineId.isBlank()) {
             throw new IllegalArgumentException("Invalid client configuration");
         }
         this.origin = origin;
@@ -51,9 +55,20 @@ public final class LicenseClient implements AutoCloseable {
         byte[] random = new byte[32];
         RANDOM.nextBytes(random);
         run = b64(random);
+        http = transport == null ? transport() : transport;
+    }
+
+    private static void validateOrigin(URI origin) {
+        if (!"https".equals(origin.getScheme()) || origin.getHost() == null || origin.getUserInfo() != null
+                || origin.getQuery() != null || origin.getFragment() != null || !origin.getRawPath().isEmpty()) {
+            throw new IllegalArgumentException("Invalid client configuration");
+        }
+    }
+
+    private static HttpClient transport() {
         SSLParameters tls = new SSLParameters();
         tls.setProtocols(new String[]{"TLSv1.3"});
-        http = HttpClient.newBuilder().sslParameters(tls).connectTimeout(Duration.ofSeconds(8))
+        return HttpClient.newBuilder().sslParameters(tls).connectTimeout(Duration.ofSeconds(8))
             .followRedirects(HttpClient.Redirect.NEVER).build();
     }
 
@@ -86,6 +101,11 @@ public final class LicenseClient implements AutoCloseable {
     }
 
     private byte[] post(String action, String body) throws IOException, InterruptedException {
+        return post(http, origin, action, body);
+    }
+
+    private static byte[] post(HttpClient http, URI origin, String action, String body)
+            throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(origin.resolve("/api/client/" + action))
             .timeout(Duration.ofSeconds(20)).header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body)).build();
@@ -111,6 +131,45 @@ public final class LicenseClient implements AutoCloseable {
         if (result.statusCode() != 200) throw new IOException("License service HTTP " + result.statusCode());
         return result.body();
     }
+
+    /** Redeem a key on this device. Save licenseId() with the device key, then call start(""). */
+    public static LicenseClient activate(URI origin, PublicKey issuer, int build, String key,
+                                         KeyPair device, String machineId) throws Exception {
+        validateOrigin(origin);
+        if (!key.matches(ID) || build < 1 || machineId.isBlank()) {
+            throw new IllegalArgumentException("Invalid license key or client configuration");
+        }
+        HttpClient http = transport();
+        LicenseClient client = null;
+        boolean activated = false;
+        try {
+            byte[] reply = post(http, origin, "activation-challenge", "{\"key\":\"" + key + "\"}");
+            String challenge = new String(reply, StandardCharsets.US_ASCII);
+            if (!challenge.matches(ID + "\\." + ID)) throw new IOException("Invalid activation challenge");
+            String lid = challenge.substring(0, 43);
+            client = new LicenseClient(origin, issuer, build, lid, device, machineId, http);
+            client.activate(challenge.substring(44));
+            activated = true;
+            return client;
+        } finally {
+            if (!activated) {
+                if (client == null) http.close();
+                else client.close();
+            }
+        }
+    }
+
+    private void activate(String nonce) throws GeneralSecurityException, IOException, InterruptedException {
+        String signature = sign(String.join(".", "activate1", lid, pub, hardware, Integer.toString(build), nonce));
+        String body = """
+            {"lid":"%s","public":"%s","hardware":"%s","build":%s,"nonce":"%s","signature":"%s"}
+            """.formatted(lid, pub, hardware, Integer.toString(build), nonce, signature);
+        if (!lid.equals(new String(post("activate", body), StandardCharsets.US_ASCII))) {
+            throw new IOException("Invalid activation response");
+        }
+    }
+
+    public String licenseId() { return lid; }
 
     private String challenge() throws IOException, InterruptedException {
         String nonce = new String(post("challenge", "{\"lid\":\"" + lid + "\"}"), StandardCharsets.US_ASCII);

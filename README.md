@@ -33,8 +33,8 @@ python -m tests.integration --browser
 ## Operating model
 
 1. Set `OWNER_USERNAME` and `OWNER_PASSWORD` privately on the server. Sign in at `/account` to initialize the single owner. Public registration and email recovery are disabled. The owner can add TOTP or a WebAuthn passkey. Issuing and revoking licenses requires MFA.
-2. An administrator issues a 30-day, 90-day or lifetime key. Copy the key once and record the license ID for revocation. The server stores only an HMAC-SHA256 lookup value. A term begins on redemption.
-3. The owner redeems the key in the account page and requests a single-use pairing code. Only the pairing code goes into the client. A reset disconnects the old device and starts a cooldown before another reset.
+2. The owner issues individual keys or batches of up to 50 with a fixed or custom duration or lifetime access. Save each key or batch CSV from the generation dialog. The server stores only an HMAC-SHA256 lookup value for each key. A term begins on redemption.
+3. The customer activates the key through the Java licensing library. The server binds it to the first device. The owner can reset that binding and issue a single-use pairing code for the replacement device. The owner console also supports labels, notes, event history, extensions and pausing. A paused license blocks activation, pairing and online access while its expiration date stays fixed.
 4. The client proves possession of an Ed25519 device key with a fresh challenge. The server validates binding, build, capacity, expiration and revocation. It signs a lease valid for at most 300 seconds. A new process uses a new session slot. The default limit is one, so a restart may need to wait up to five minutes for an old slot to expire.
 5. The Java library renews after 240 seconds to leave a minute for clock and network delays. A failed renewal clears its local lease. Premium downloads require a fresh signature and a current server-side lease. Revocation blocks new server requests immediately. Local checks can lag until renewal or expiry.
 

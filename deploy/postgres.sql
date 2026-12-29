@@ -34,6 +34,12 @@ CREATE TABLE IF NOT EXISTS leases (
     lid TEXT NOT NULL REFERENCES licenses, run TEXT NOT NULL, expires BIGINT NOT NULL,
     build BIGINT NOT NULL, token_hash TEXT NOT NULL, PRIMARY KEY(lid,run)
 );
+CREATE TABLE IF NOT EXISTS license_metadata (
+    lid TEXT PRIMARY KEY REFERENCES licenses(lid),
+    label TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    suspended INTEGER NOT NULL DEFAULT 0 CHECK (suspended IN (0,1))
+);
 CREATE TABLE IF NOT EXISTS limits (
     bucket TEXT PRIMARY KEY, count BIGINT NOT NULL, until BIGINT NOT NULL
 );
@@ -50,6 +56,7 @@ CREATE INDEX IF NOT EXISTS refresh_session ON refresh(sid);
 CREATE INDEX IF NOT EXISTS license_owner ON licenses(uid);
 CREATE INDEX IF NOT EXISTS passkey_owner ON passkeys(uid);
 CREATE INDEX IF NOT EXISTS ticket_subject ON tickets(subject);
+CREATE INDEX IF NOT EXISTS audit_license_target ON audit(target,event,ordinal);
 
 CREATE OR REPLACE FUNCTION aethra.reject_audit_change() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -63,6 +70,6 @@ FOR EACH STATEMENT EXECUTE FUNCTION aethra.reject_audit_change();
 -- Create the non-owner login aethra_runtime in your provider first.
 GRANT USAGE ON SCHEMA aethra TO aethra_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON users, passkeys, sessions, refresh,
-    tickets, licenses, leases, limits TO aethra_runtime;
+    tickets, licenses, license_metadata, leases, limits TO aethra_runtime;
 GRANT SELECT, INSERT ON audit TO aethra_runtime;
 COMMIT;

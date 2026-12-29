@@ -58,12 +58,14 @@
             <button data-status="redeemed">Redeemed<strong>–</strong></button>
             <button data-status="expired">Expired<strong>–</strong></button>
             <button data-status="revoked">Revoked<strong>–</strong></button>
+            <button data-status="suspended">Paused<strong>–</strong></button>
+            <button data-status="upcoming" title="Expires in the next 14 days">Expiring soon<strong>–</strong></button>
           </div>
           <div class="panel ledger">
             <div class="tools">
               <h2 id="listTitle">All licenses</h2>
               <form id="search" method="post" role="search">
-                <input type="search" name="prefix" maxlength="43" pattern="[A-Za-z0-9_\-]*" autocomplete="off" spellcheck="false" aria-label="License ID or prefix" placeholder="License ID or prefix">
+                <input type="search" name="search" maxlength="80" autocomplete="off" spellcheck="false" aria-label="Search licenses" placeholder="ID, label or notes">
                 <button class="quiet">Search</button>
               </form>
             </div>
@@ -118,9 +120,11 @@
   <dialog aria-labelledby="resultTitle">
     <h2 id="resultTitle"></h2>
     <form method="post" id="issue" hidden>
-      <label>Plan<select name="days"><option value="30">30 days</option><option value="90">90 days</option><option value="0">Lifetime</option></select></label>
-      <p>The plan starts when the key is redeemed.</p>
-      <button>Generate license</button>
+      <label>Plan<select name="days"><option value="30">30 days</option><option value="90">90 days</option><option value="0">Lifetime</option><option value="custom">Custom duration</option></select></label>
+      <label id="customDays" hidden>Duration in days<input type="number" name="duration" min="1" max="36500" disabled required></label>
+      <label>Number of licenses<input type="number" name="count" value="1" min="1" max="50" required></label>
+      <p>Each plan starts on redemption. Generate 2–50 keys to download a CSV.</p>
+      <button>Generate</button>
     </form>
     <form method="post" id="redeem" hidden>
       <label>License key<input name="key" autocomplete="off" spellcheck="false" required></label>
@@ -131,6 +135,32 @@
       <code id="result"></code>
       <button id="copy">Copy key</button>
     </div>
+    <div id="batch" hidden>
+      <p id="batchHint"></p>
+      <a class="button" id="downloadKeys" download="aethra-licenses.csv">Download CSV</a>
+    </div>
+    <div id="manage" hidden>
+      <div class="detail-id">
+        <code id="manageId"></code>
+        <button class="quiet" type="button" id="copyId">Copy ID</button>
+      </div>
+      <form id="metadata" method="post">
+        <label>Label<input name="label" maxlength="80" placeholder="Order number or customer handle"></label>
+        <label>Notes<textarea name="notes" maxlength="1000" rows="3"></textarea></label>
+        <button class="quiet">Save details</button>
+      </form>
+      <div class="detail-actions">
+        <button class="quiet" type="button" id="suspend">Pause license</button>
+        <form id="extend" method="post">
+          <label>Days to add<input type="number" name="days" min="1" max="36500" required></label>
+          <button class="quiet">Extend</button>
+        </form>
+      </div>
+      <h3>License history</h3>
+      <ol id="events"></ol>
+      <button class="link" id="older" type="button" hidden>Load older events</button>
+    </div>
+    <p id="dialogNotice" role="status"></p>
     <p id="dialogError" role="alert"></p>
     <form method="dialog"><button class="quiet" id="dismiss">Done</button></form>
   </dialog>

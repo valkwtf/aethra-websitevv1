@@ -26,8 +26,11 @@ WEB = {
     "confirm": accounts.confirm, "redeem": licenses.redeem, "pair": licenses.pair,
     "reset": licenses.reset, "issue": licenses.issue, "revoke": licenses.revoke,
     "inventory": licenses.inventory, "reset-device": licenses.reset_device,
+    "license-details": licenses.details, "update-license": licenses.update_details,
+    "bulk-issue": licenses.bulk_issue, "suspend-license": licenses.suspension, "extend-license": licenses.extend,
 }
-CLIENT = {"challenge": licenses.challenge, "lease": licenses.lease, "premium": licenses.premium}
+CLIENT = {"challenge": licenses.challenge, "lease": licenses.lease, "premium": licenses.premium,
+          "activation-challenge": licenses.activation_challenge, "activate": licenses.activate}
 ASSETS = {"site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "account.js", "account.css"}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "

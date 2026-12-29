@@ -57,7 +57,7 @@ p { color: var(--muted); overflow-wrap: anywhere }
 .panel, dialog { padding: clamp(22px, 3vw, 34px) }
 form, #useCode { display: grid; gap: 16px; min-width: 0 }
 label { color: #c5d1e2; font-size: 13px; font-weight: 550; min-width: 0 }
-input, select, button {
+input, select, button, textarea, .button {
   min-width: 0;
   font: inherit;
   border-radius: 9px;
@@ -65,9 +65,10 @@ input, select, button {
   border: 1px solid var(--line);
   color: inherit;
 }
-input, select { width: 100%; background: #090f1b; color: white; margin-top: 7px }
+input, select, textarea { width: 100%; background: #090f1b; color: white; margin-top: 7px }
+textarea { resize: vertical }
 input::placeholder { color: #899ab4 }
-button {
+button, .button {
   cursor: pointer;
   font-weight: 580;
   background: linear-gradient(#347ff6, #2064e6);
@@ -84,7 +85,7 @@ button:disabled { cursor: default; opacity: .4 }
 .danger { color: #ff929f }
 #filters {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   margin: 26px 0 20px;
   background: linear-gradient(110deg, #142237, #101927 70%);
 }
@@ -93,6 +94,8 @@ button:disabled { cursor: default; opacity: .4 }
 [data-status=redeemed] { --tone: #5fdaba }
 [data-status=expired] { --tone: #f1bd73 }
 [data-status=revoked] { --tone: #ff92a2 }
+[data-status=suspended] { --tone: #c5acf9 }
+[data-status=upcoming] { --tone: #f9c778 }
 #filters button {
   background: transparent;
   border: 1px solid transparent;
@@ -140,6 +143,8 @@ td [data-status] {
   font-weight: 550;
 }
 .id { display: block; font: 13px monospace; max-width: 18ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+td small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px }
+.expiring { color: #f9c778 }
 #empty { text-align: center; padding: 65px 16px }
 footer { border-top: 1px solid var(--line); padding: 14px 24px; color: var(--muted); font-size: 13px }
 .pager button { font: 20px/1 Inter, sans-serif; padding: 6px 10px }
@@ -151,9 +156,22 @@ footer { border-top: 1px solid var(--line); padding: 14px 24px; color: var(--mut
 #auth, dialog { margin: auto; width: min(428px, 94%) }
 #auth { margin-top: 6vh; background: linear-gradient(145deg, #152840, var(--surface) 65%) }
 #auth h1 { margin: 16px 0 26px; font-size: 30px }
-#cancel, dialog h2 + form, #redeem, #output { margin-top: 22px }
+#cancel, dialog h2 + form, #redeem, #output, #batch, #manage { margin-top: 22px }
 dialog::backdrop { background: #01050cc9; backdrop-filter: blur(6px) }
 code { background: #080f1b; padding: 12px; border-radius: 7px; color: #acd6ff; overflow-wrap: anywhere; user-select: all }
+#batch, #manage { display: grid; gap: 18px }
+dialog:has(#manage:not([hidden])) { width: min(570px, 94%) }
+#batch .button { text-align: center }
+.detail-id, .detail-actions { display: flex; align-items: end; flex-wrap: wrap; gap: 10px }
+.detail-id code { flex: 1 1 205px }
+.detail-actions { padding: 12px 0; border-block: 1px solid var(--line); justify-content: space-between }
+.detail-actions form { grid-template-columns: minmax(90px,115px) auto; align-items: end; gap: 8px }
+#manage h3 { margin: 0; font-size: 15px }
+#events { list-style: none; padding: 0; margin: 0; max-height: 180px; overflow-y: auto }
+#events li { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; border-top: 1px solid var(--line); padding: 8px 2px }
+#events time { color: var(--muted); font-size: 12px }
+#older { justify-self: start }
+#dialogNotice { color: #91e4cc }
 #dismiss, #dialogError { margin-top: 12px }
 #status:not(:empty) {
   position: fixed;
@@ -195,7 +213,7 @@ code { background: #080f1b; padding: 12px; border-radius: 7px; color: #acd6ff; o
   #filters { grid-template-columns: repeat(3, 1fr); margin: 18px 0 }
   #filters button { margin: 3px; padding: 8px 4px; text-align: center; font-size: 12px }
   #filters strong { font-size: 21px }
-  #filters [data-status=all] { grid-row: span 2 }
+  #filters [data-status=all] { grid-row: span 3 }
   .ledger { display: flex; flex-direction: column }
   footer { order: -1; border-top: 0; border-bottom: 1px solid var(--line) }
   [data-status]::before { width: 5px; height: 5px; margin-right: 4px }
