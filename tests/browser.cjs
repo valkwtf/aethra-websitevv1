@@ -35,7 +35,7 @@ async function test() {
     await page.locator('nav a[href="#pricing"]').click()
     const prices = page.locator('.plan-charge strong')
     assert.deepEqual(await prices.allTextContents(), ['$9.99', '$19.99', '$29.99'])
-    await page.locator('.plan-cover img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+    assert.equal(await page.locator('#pricing img').count(), 0)
     assert.equal(await page.locator('#community a[href="https://discord.gg/K3Z9QDzE2d"]').count(), 1)
     await page.locator('.plans article').first().locator('button').click()
     assert.match(await page.locator('#content').innerText(), /open a ticket to buy/)

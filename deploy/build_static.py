@@ -4,8 +4,7 @@ from shutil import copyfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ("site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "OFL.txt",
-          "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
-          "plan-campfire.webp", "plan-cavern.webp", "plan-keep.webp")
+          "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp")
 ACCOUNT = ("account.html", "account.js", "account.css")
 
 

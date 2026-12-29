@@ -35,7 +35,6 @@ function modal(title,message,body=''){
 function plans(){
  const names=tr(['1 Month','3 Months','Lifetime'],['1 месяц','3 месяца','Навсегда'])
  const terms=tr(['30 days','90 days','One-time purchase'],['30 дней','90 дней','Разовая покупка'])
- const artwork=['plan-campfire.webp','plan-cavern.webp','plan-keep.webp']
  const icons=['M4 5h16v16H4zM4 10h16M8 3v4m8-4v4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M2 6l5 5 5-8 5 8 5-5-3 12H5zM6 21h12']
  all('.currency button').forEach(b=>b.ariaPressed=String(b.textContent===currency))
  names.forEach((name,i)=>{
@@ -44,7 +43,6 @@ function plans(){
  const planIcon=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`
  card.innerHTML=`
  <div class="plan-cover">
-  <img src="${artwork[i]}" alt="" loading="lazy">
   <h3>${name}</h3>
  </div>
  <div class="plan-details">

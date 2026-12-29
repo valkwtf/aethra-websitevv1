@@ -233,16 +233,9 @@ html[lang=ru] .language .btn:before,#languages button[lang=ru]:before{background
 }
 .plans article:nth-child(2){background:#0d1c30;border-color:#5394e98a}
 .plans article:hover,.plans article:focus-within{border-color:#7cb7ff}
-.plan-cover{
- position:relative;isolation:isolate;display:flex;align-items:flex-end;
- min-height:152px;padding:18px 22px 10px;
-}
-.plan-cover img,.plan-cover:after{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-.plan-cover img{object-fit:cover;object-position:78% center}
-.plan-cover:after{content:'';background:linear-gradient(0deg,#0a1525 0%,#0a152584 26%,transparent 75%)}
-.plans article:nth-child(2) .plan-cover:after{background:linear-gradient(0deg,#0d1c30 0%,#0d1c3084 26%,transparent 75%)}
+.plan-cover{padding:22px 22px 0}
 .plan-cover h3{margin:0;font-size:22px;font-weight:700;letter-spacing:-.03em}
-.plan-details{padding:8px 22px 22px;display:grid;grid-template-rows:1fr auto;flex:1;gap:17px}
+.plan-details{padding:14px 22px 22px;display:grid;grid-template-rows:1fr auto;flex:1;gap:17px}
 .plan-charge{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:4px}
 .plan-charge strong{font-size:clamp(32px,3.3vw,44px);letter-spacing:-.065em;line-height:1;font-variant-numeric:tabular-nums}
 .plan-charge small{font-size:13px;color:#b1c4dc}
@@ -260,8 +253,8 @@ html[lang=ru] .language .btn:before,#languages button[lang=ru]:before{background
 @media(max-width:690px){
  #pricing{max-width:480px;padding-block:42px 66px}
  .plans{grid-template-columns:1fr;gap:12px}
- .plan-cover{min-height:120px;padding-inline:18px}
- .plan-details{padding:6px 18px 18px;gap:13px}
+ .plan-cover{padding:20px 18px 0}
+ .plan-details{padding:12px 18px 18px;gap:13px}
 }
 
 /* FAQ */
