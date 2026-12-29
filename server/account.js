@@ -26,6 +26,8 @@ function auth(form = 'login', heading = 'Owner sign in') {
     el(id).reset()
     el(id).hidden = form !== id
   }
+  outputReveal?.()
+  outputReveal = null
   el('inventory').replaceChildren()
   el('term').textContent = ''
   el('query').hidden = true
@@ -100,15 +102,64 @@ dialog.oncancel = event => {
   if (el('dismiss').disabled) event.preventDefault()
 }
 
+let outputReveal
+
+function keyReveal(parent, value, label) {
+  const control = add(parent, 'div', '')
+  control.className = 'key-reveal'
+  const icon = add(control, 'span', '⚿')
+  icon.setAttribute('aria-hidden', 'true')
+  const display = add(control, 'span', '')
+  display.className = 'key-value'
+  const reveal = add(control, 'button', 'Show')
+  reveal.type = 'button'
+  reveal.className = 'quiet'
+  reveal.setAttribute('aria-label', 'Reveal ' + label)
+  reveal.setAttribute('aria-pressed', 'false')
+  const copy = add(control, 'button', 'Copy')
+  copy.type = 'button'
+  copy.className = 'quiet'
+  copy.setAttribute('aria-label', 'Copy ' + label)
+  let timer
+  const mask = () => {
+    clearTimeout(timer)
+    display.textContent = value.length > 8 ? value.slice(0, 3) + '••••••••' + value.slice(-4) : '••••'
+    display.classList.remove('revealed')
+    reveal.textContent = 'Show'
+    reveal.setAttribute('aria-label', 'Reveal ' + label)
+    reveal.setAttribute('aria-pressed', 'false')
+  }
+  mask()
+  reveal.onclick = () => {
+    if (reveal.getAttribute('aria-pressed') === 'true') return mask()
+    display.textContent = value
+    display.classList.add('revealed')
+    reveal.textContent = 'Hide'
+    reveal.setAttribute('aria-label', 'Hide ' + label)
+    reveal.setAttribute('aria-pressed', 'true')
+    timer = setTimeout(mask, 5000)
+  }
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(value)
+      copy.textContent = 'Copied'
+      setTimeout(() => { if (copy.isConnected) copy.textContent = 'Copy' }, 2000)
+    } catch { statusText('Could not copy. Reveal and select the value instead.', true) }
+  }
+  return () => { clearTimeout(timer); control.remove() }
+}
+
 function show(title, hint, value, copyLabel) {
   el('resultHint').textContent = hint
-  el('result').textContent = value
-  el('copy').textContent = copyLabel
+  outputReveal?.()
+  outputReveal = keyReveal(el('result'), value, copyLabel.slice(5).toLowerCase())
   openDialog('output', title)
-  el('copy').focus()
+  el('result').querySelector('button').focus()
 }
 dialog.onclose = () => {
-  el('result').textContent = el('resultHint').textContent = ''
+  outputReveal?.()
+  outputReveal = null
+  el('resultHint').textContent = ''
   el('redeem').reset()
   el('metadata').reset()
   el('events').replaceChildren()
@@ -119,10 +170,6 @@ dialog.onclose = () => {
   }
   managed = null
 }
-el('copy').onclick = action(async () => {
-  await navigator.clipboard.writeText(el('result').textContent)
-  el('copy').textContent = 'Copied'
-})
 
 function add(parent, tag, text) {
   const node = document.createElement(tag)
@@ -218,15 +265,16 @@ function renderLicense(item) {
   const {lid, label, days, uid, state, issued_at, expires, paired, paused, reset_after, upcoming} = item
   const row = add(el('inventory'), 'tr', '')
   row.className = 'license'
+  row.dataset.lid = lid
   const identity = add(row, 'td', '')
-  const id = add(identity, 'button', label || lid)
+  const id = add(identity, 'button', label || 'View details')
   id.className = 'id'
+  keyReveal(identity, lid, 'license ID')
   id.title = owner.admin ? 'View license details and history' : 'View license ID'
   if (owner.admin) id.onclick = action(() => manage(item))
   else id.onclick = () => show('License ID', labels[state], lid, 'Copy ID')
   if (label || issued_at) {
-    add(identity, 'small', [label ? lid.slice(0, 10) + '…' : '', issued_at ? 'Issued ' + date(issued_at) : '']
-      .filter(Boolean).join(' · '))
+    if (issued_at) add(identity, 'small', 'Issued ' + date(issued_at))
   }
   add(row, 'td', days ? days + ' days' : 'Lifetime')
   const badge = add(add(row, 'td', ''), 'span', labels[state])
