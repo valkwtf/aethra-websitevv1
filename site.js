@@ -38,7 +38,7 @@ function plans(){
  all('.currency button').forEach(b=>b.ariaPressed=String(b.textContent===currency))
  names.forEach((name,i)=>{
  const amount=currency==='USD'?'$'+[9.99,19.99,29.99][i]:[899,1799,2699][i]+' ₽'
- const card=all('article')[i]||document.createElement('article')
+ const card=$('.plans').children[i]||document.createElement('article')
  const planIcon=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`
  card.innerHTML=`
  ${planIcon}<b>${name}</b><strong>${amount}</strong><small>${terms[i]}</small>
@@ -94,7 +94,7 @@ const originals=all('[data-ru]').map(el=>[el,el.innerHTML])
 function language(lang){
  const top=scrollY
  const bottom=top+innerHeight>=document.documentElement.scrollHeight-1
- const anchor=all('#home,#pricing,article,#faq,.questions > div,footer')
+ const anchor=all('#home,#features,#pricing,article,#faq,.questions > div,footer')
   .filter(el=>el.getBoundingClientRect().top<innerHeight*.42).at(-1)
  const before=anchor?.getBoundingClientRect().top
  ru=lang==='ru'
@@ -176,6 +176,6 @@ requestAnimationFrame(animate)
 const observer=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
  if(isIntersecting){target.classList.add('in');observer.unobserve(target)}
 }),{rootMargin:'0px 0px -3% 0px'})
-all('article,.questions>div,#pricing h2,#faq h2').forEach((el,i)=>{
+all('article,.questions>div,#feature-title,#pricing h2,#faq h2').forEach((el,i)=>{
  el.classList.add('reveal');el.style.setProperty('--delay',(i%3)*65+'ms');observer.observe(el)
 })

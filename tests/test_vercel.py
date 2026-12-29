@@ -30,6 +30,7 @@ class VercelTest(unittest.TestCase):
             self.assertEqual({p.name for p in out.iterdir()}, {
                 "account.html", "account.js", "account.css", "site.js", "effects.css",
                 "index.html", "inter.ttf", "OFL.txt", "mark.svg", "uk.svg",
+                "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
             })
             self.assertIn('href="/account"', (out/"index.html").read_text())
             config = json.loads(Path("vercel.json").read_text())
