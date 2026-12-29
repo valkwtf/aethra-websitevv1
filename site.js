@@ -110,12 +110,24 @@ function language(lang){
 }
 all('#languages button').forEach(b=>b.onclick=()=>{trigger.focus({preventScroll:true});language(b.lang)})
 const links=all('nav a')
+const indicator=$('nav i')
+const header=$('header')
+let currentLink
+function positionIndicator(){
+ indicator.style.transform='translateX('+currentLink.offsetLeft+'px)'
+ indicator.style.width=currentLink.offsetWidth+'px'
+}
 function track(){
- const active=scrollY+innerHeight>=document.documentElement.scrollHeight-2?links.at(-1):links.filter(a=>$(a.hash).getBoundingClientRect().top<=innerHeight*.38).at(-1)||links[0]
- links.forEach(a=>a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
- $('nav i').style.transform='translateX('+active.offsetLeft+'px)'
- $('nav i').style.width=active.offsetWidth+'px'
- $('header').classList.toggle('scrolled',scrollY>20)
+ const marker=Math.max(header.offsetHeight+1,innerHeight*.38)
+ const atBottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2
+ const active=atBottom?links.at(-1):links.findLast(a=>$(a.hash).getBoundingClientRect().top<=marker)||links[0]
+ if(active!==currentLink){
+  currentLink?.removeAttribute('aria-current')
+  currentLink=active
+  active.setAttribute('aria-current','location')
+  positionIndicator()
+ }
+ header.classList.toggle('scrolled',scrollY>48)
  canvas.style.opacity=Math.max(0,1-scrollY/innerHeight)
 }
 const canvas=$('canvas'),ctx=canvas.getContext('2d')
@@ -124,7 +136,9 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const stars=Array.from({length:350},()=>[Math.random(),Math.random(),Math.random()])
 let heroCenter
 function resize(){
- heroCenter=$("#home").offsetHeight*.48+$("header").offsetHeight; track()
+ heroCenter=$("#home").offsetHeight*.48+header.offsetHeight
+ track()
+ positionIndicator()
  w=innerWidth;h=innerHeight
  const d=Math.min(devicePixelRatio,1.6)
  canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
