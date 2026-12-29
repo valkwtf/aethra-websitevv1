@@ -1,6 +1,5 @@
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
-// Hosted checkout URLs, ordered by 1 month, 3 months and lifetime.
-const checkout={USD:['','',''],RUB:['','','']}
+const discordInvite='https://discord.gg/K3Z9QDzE2d'
 let ru=false,currency='USD'
 const tr=(en,other)=>ru?other:en
 const faq=[
@@ -9,7 +8,7 @@ const faq=[
 ['How can I use Aethra Client?','Start with a compatible Fabric profile. The client download and installation guide are not available in this preview. Check server rules before playing online.','Как начать пользоваться Aethra Client?','Подготовьте совместимый профиль Fabric. В этой версии сайта загрузка клиента и инструкция пока недоступны. Перед игрой проверьте правила сервера.'],
 ['What features does Aethra Client offer?','Adjust fog and time of day with Ambience, look around with FreeLook or reposition held items with ViewModel.','Какие функции есть в Aethra Client?','Настраивайте туман и время суток в Ambience, осматривайтесь с FreeLook и меняйте положение предметов через ViewModel.'],
 ['Is my data safe when using Aethra Client?','This preview asks for no account credentials or payment details. The website privacy notice covers this page only. Review the client’s own data practices before installing it.','В безопасности ли мои данные при использовании Aethra Client?','Эта версия сайта не запрашивает пароли или платёжные данные. Политика сайта касается только этой страницы. Перед установкой изучите правила обработки данных самого клиента.'],
-['Where can I learn more about Aethra Client?','Check the Community section at the bottom of the page for Discord and Telegram invites when they become available.','Где узнать больше об Aethra Client?','В разделе «Сообщество» внизу страницы появятся ссылки на Discord и Telegram.']]
+['How do I buy a license?','Choose a plan, join our Discord server and open a ticket. Confirm the price and payment method there. No payments are taken on this website.','Как купить лицензию?','Выберите тариф, вступите в наш Discord-сервер и создайте тикет. Уточните цену и способ оплаты там. Сайт не принимает платежи.']]
 function questions(){
  const existing=all('.questions > div')
  if(existing.length){
@@ -40,22 +39,21 @@ function plans(){
  names.forEach((name,i)=>{
  const amount=currency==='USD'?'$'+[9.99,19.99,29.99][i]:[899,1799,2699][i]+' ₽'
  const card=all('article')[i]||document.createElement('article')
- card.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><b>'+name+'</b><strong>'+amount+'</strong><small>'+terms[i]+'</small><ul><li>'+tr('Full client access','Полный доступ')+'</li><li>'+tr('All visual modules','Все визуальные модули')+'</li><li>'+tr('Client updates','Обновления клиента')+'</li></ul><button class="btn '+(i===1?'primary':'')+'">'+tr('Buy Now','Купить')+' →</button>'
+ card.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><b>'+name+'</b><strong>'+amount+'</strong><small>'+terms[i]+'</small><ul><li>'+tr('Full client access','Полный доступ')+'</li><li>'+tr('All visual modules','Все визуальные модули')+'</li><li>'+tr('Client updates','Обновления клиента')+'</li></ul><button class="btn '+(i===1?'primary':'')+'">'+tr('Buy via Discord','Купить через Discord')+' →</button>'
  card.querySelector('button').onclick=()=>{
- const link=checkout[currency][i]
- if(link){location.assign(link);return}
  const box=$('dialog')
  box.classList.add('order')
  box.addEventListener('close',()=>box.classList.remove('order'),{once:true})
  $('#content').innerHTML=`
- <div class="tag">${tr('Checkout','Оформление')}</div>
- <h2 id="modal-title">${tr('Order summary','Ваш заказ')}</h2>
+ <div class="tag">${tr('Purchase request','Заявка на покупку')}</div>
+ <h2 id="modal-title">${tr('How to buy','Как купить')}</h2>
  <div class="product"><i class="logo"></i><div><b>Aethra Client</b><small>Minecraft Java · 1.21.11</small></div></div>
  <div class="line"><span>${tr('Plan','Тариф')}</span><b>${name}</b></div>
  <div class="line"><span>${i===2?tr('Billing','Оплата'):tr('Access','Доступ')}</span><b>${terms[i]}</b></div>
- <div class="total">${tr('Total','Итого')}<b><small>${currency}</small> ${amount}</b></div>
- <div class="notice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-9v.1"/></svg>${tr('Preview only. Payments are disabled and no order will be placed.','Предпросмотр. Оплата отключена, заказ не будет оформлен.')}</div>
- <form method="dialog"><button class="btn primary">${tr('Back to plans','Вернуться к тарифам')}</button></form>`
+ <div class="total">${tr('Listed price','Цена на сайте')}<b><small>${currency}</small> ${amount}</b></div>
+ <div class="notice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-9v.1"/></svg>${tr('Join our Discord server and open a ticket to buy. Confirm the price and payment method in your ticket; this website does not take payments.','Вступите в наш Discord-сервер и создайте тикет для покупки. Уточните цену и способ оплаты в тикете; сайт не принимает платежи.')}</div>
+ <a class="btn primary" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${tr('Join Discord & open a ticket','Вступить в Discord и создать тикет')} ↗</a>
+ <form method="dialog"><button class="btn">${tr('Back to plans','Вернуться к тарифам')}</button></form>`
  $('.close').ariaLabel=tr('Close','Закрыть')
  box.showModal()
  }
@@ -67,7 +65,7 @@ $('a[href="#privacy"]').onclick=e=>{
  e.preventDefault();modal(e.target.textContent,tr('The language is saved for this tab. The currency resets on reload. This preview uses no analytics or payment forms. The host may log IP addresses and file requests. This notice covers only the website preview.','Язык сохраняется в текущей вкладке. Валюта сбрасывается при перезагрузке. Сайт не использует аналитику или формы оплаты. Хостинг может регистрировать IP-адреса и запросы файлов. Политика относится только к предварительной версии сайта.'))
 }
 $('a[href="#terms"]').onclick=e=>{
- e.preventDefault();modal(e.target.textContent,tr('Prices and plans are illustrative. This preview accepts no payments and grants no client license. Follow Minecraft’s terms and each server’s rules on modifications.','Цены и тарифы приведены для примера. Предварительная версия не принимает оплату и не предоставляет лицензию. Соблюдайте условия Minecraft и правила серверов.'))
+ e.preventDefault();modal(e.target.textContent,tr('Listed prices are indicative; confirm the final price and payment method in a Discord ticket. This website does not take payments or grant a client license. Follow Minecraft’s terms and each server’s rules on modifications.','Указанные цены ориентировочные; уточняйте итоговую цену и способ оплаты в тикете Discord. Сайт не принимает платежи и не выдает лицензии. Соблюдайте условия Minecraft и правила серверов.'))
 }
 const trigger=$('.language .btn')
 function menu(open){

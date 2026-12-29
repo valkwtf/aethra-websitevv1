@@ -4,7 +4,7 @@
 
 Follow the **[Vercel setup guide](deploy/VERCEL.md)** to connect PostgreSQL or Turso and optional private R2 downloads. The Vercel build deploys the original website, adds an Account link in the footer, and routes the existing API to a Python function. The account API stays closed until configured.
 
-The standalone HTTPS server and local tests still support SQLite. Checkout remains disabled. An administrator issues license keys manually. The Java 21 code is an integration library. This repository does not contain the Fabric mod, a real client release, payment processing, or production secrets.
+The standalone HTTPS server and local tests still support SQLite. Purchase inquiries now go through a Discord ticket; this site does not process payments. An administrator issues license keys manually. The Java 21 code is an integration library. This repository does not contain the Fabric mod, a real client release, payment processing, or production secrets.
 
 ## Verify locally
 
