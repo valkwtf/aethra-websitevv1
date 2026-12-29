@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ("site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "inter.woff2",
           "OFL.txt", "og.png", "robots.txt", "sitemap.xml",
           "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
-          "404.html", "404.css")
+          "404.html", "404.css", "legal.html", "legal-ru.html", "legal.css")
 ACCOUNT = ("account.html", "account.js", "account.css")
 DEFAULT_ORIGIN = "https://aethra.example"
 

@@ -261,6 +261,9 @@ html[lang=ru] .language .btn:before,#languages button[lang=ru]:before{background
 .plan-details .btn:hover{transform:none}
 .plan-details .btn:hover svg{transform:none}
 .pricing-payment{margin:19px 0 0;font-size:13px}
+.pricing-payment a,.order-legal a{color:#76cbff;text-decoration:underline;text-underline-offset:3px}
+.pricing-payment span:last-child{display:block;margin-top:6px}
+.order-legal{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin-top:20px;font-size:13px}
 #pricing :focus-visible{outline:2px solid #76d6ff;outline-offset:2px}
 @media(max-width:830px){
  .pricing-header{display:grid;justify-items:start;gap:14px}
@@ -328,7 +331,7 @@ dialog.order .close{position:absolute;top:18px;right:18px;float:none;z-index:2;w
 .order-cta svg{width:20px;height:20px}
 .back-plans{display:block;margin:8px auto 0;padding:8px 12px;color:#8fa5bc;font-size:13px}
 .back-plans:hover{color:#78caff}
-.order-note{max-width:34em;margin:10px auto 0;color:#6f859b;font-size:10.5px;line-height:1.55;text-align:center}
+.order-note{max-width:34em;margin:10px auto 0;color:#a8bbd1;font-size:12px;line-height:1.55;text-align:center}
 @media(max-width:480px){
  dialog.order{inset:auto 0 0;margin:0 auto;width:100%;max-width:100%;max-height:92vh;max-height:92dvh;border-bottom:0;border-radius:24px 24px 0 0}
  dialog.order[open]{animation:sheet-in .34s cubic-bezier(.2,.8,.2,1) both}

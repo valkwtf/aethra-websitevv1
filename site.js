@@ -13,7 +13,7 @@ const faq=[
 ['What are the system requirements for Aethra Client?','The current build targets Minecraft Java Edition 1.21.11, Fabric Loader 0.19.3 and Fabric API 0.141.6. Bedrock Edition is unsupported.','Каковы системные требования Aethra Client?','Текущая сборка рассчитана на Minecraft Java Edition 1.21.11, Fabric Loader 0.19.3 и Fabric API 0.141.6. Bedrock Edition не поддерживается.'],
 ['How can I use Aethra Client?','Start with a compatible Fabric profile. The client download and installation guide are not available in this preview. Check server rules before playing online.','Как начать пользоваться Aethra Client?','Подготовьте совместимый профиль Fabric. В этой версии сайта загрузка клиента и инструкция пока недоступны. Перед игрой проверьте правила сервера.'],
 ['What features does Aethra Client offer?','Adjust fog and time of day with Ambience, look around with FreeLook or reposition held items with ViewModel.','Какие функции есть в Aethra Client?','Настраивайте туман и время суток в Ambience, осматривайтесь с FreeLook и меняйте положение предметов через ViewModel.'],
-['Is my data safe when using Aethra Client?','This preview asks for no account credentials or payment details. The website privacy notice covers this page only. Review the client’s own data practices before installing it.','В безопасности ли мои данные при использовании Aethra Client?','Эта версия сайта не запрашивает пароли или платёжные данные. Политика сайта касается только этой страницы. Перед установкой изучите правила обработки данных самого клиента.'],
+['Is my data safe when using Aethra Client?','License activation links your order to one device. The licensing service checks a hardware identifier and stores a protected hash. The privacy policy explains how to request access or correction.','В безопасности ли мои данные при использовании Aethra Client?','При активации лицензия привязывается к одному устройству. Сервис проверяет идентификатор оборудования и хранит защищённый хеш. В политике конфиденциальности описано, как запросить доступ к данным или исправить их.'],
 ['How do I buy a license?','Choose a plan, join our Discord server and open a ticket. Confirm the price and payment method there. No payments are taken on this website.','Как купить лицензию?','Выберите тариф, вступите в наш Discord-сервер и создайте тикет. Уточните цену и способ оплаты там. Сайт не принимает платежи.']]
 function questions(){
  const existing=all('.questions > div')
@@ -42,11 +42,7 @@ function questions(){
  $('.questions').append(el)
  }
 }
-function modal(title,message,body=''){
- $('#content').innerHTML='<h2 id="modal-title">'+title+'</h2>'+body+'<p>'+message+'</p>'
- $('.close').ariaLabel=tr('Close','Закрыть')
- $('dialog').showModal()
-}
+const legalPage=()=>tr('legal.html','legal-ru.html')
 function orderModal(name,term,amount,featured){
  const box=$('dialog')
  box.classList.add('order')
@@ -67,9 +63,14 @@ function orderModal(name,term,amount,featured){
   <li><span aria-hidden="true">2</span><b>${tr('Open a ticket','Создайте тикет')}</b></li>
   <li><span aria-hidden="true">3</span><b>${tr('Confirm payment','Подтвердите оплату')}</b></li>
  </ol>
+ <div class="order-legal">
+  <a href="${legalPage()}#terms" target="_blank" rel="noopener">${tr('Terms','Условия')}</a>
+  <a href="${legalPage()}#privacy" target="_blank" rel="noopener">${tr('Privacy','Конфиденциальность')}</a>
+  <a href="${legalPage()}#withdrawal" target="_blank" rel="noopener">${tr('Withdrawal & refunds','Отказ и возврат')}</a>
+ </div>
  <a class="btn primary order-cta" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${discordIcon}${tr('Continue in Discord','Продолжить в Discord')}</a>
  <button class="back-plans" type="button">${tr('Back to plans','Вернуться к тарифам')}</button>
- <p class="order-note">${tr('Mention your plan in the ticket. No card details are entered on this site.','Укажите тариф в тикете. Платёжные данные на сайте не вводятся.')}</p>`
+ <p class="order-note">${tr('Confirm the seller’s contact details, total price and delivery date before paying. All plans require online authentication.','До оплаты уточните контакты продавца, итоговую цену и дату поставки. Для всех тарифов нужна онлайн-проверка.')}</p>`
  $('.close').ariaLabel=tr('Close','Закрыть')
  $('.back-plans').onclick=()=>box.close()
  box.showModal()
@@ -109,12 +110,6 @@ function plans(){
  })
 }
 all('.currency button').forEach(b=>b.onclick=()=>{currency=b.textContent;writeStore('currency',currency);plans()})
-$('a[href="#privacy"]').onclick=e=>{
- e.preventDefault();modal(e.target.textContent,tr('Language and currency choices are saved in this browser. This preview uses no analytics or payment forms. The host may log IP addresses and file requests. This notice covers only the website preview.','Выбор языка и валюты сохраняется в этом браузере. Сайт не использует аналитику или формы оплаты. Хостинг может регистрировать IP-адреса и запросы файлов. Политика относится только к предварительной версии сайта.'))
-}
-$('a[href="#terms"]').onclick=e=>{
- e.preventDefault();modal(e.target.textContent,tr('Listed prices are indicative; confirm the final price and payment method in a Discord ticket. This website does not take payments or grant a client license. Follow Minecraft’s terms and each server’s rules on modifications.','Указанные цены ориентировочные; уточняйте итоговую цену и способ оплаты в тикете Discord. Сайт не принимает платежи и не выдает лицензии. Соблюдайте условия Minecraft и правила серверов.'))
-}
 const trigger=$('.language .btn')
 function menu(open){
  trigger.ariaExpanded=String(open)
@@ -137,6 +132,7 @@ function language(lang){
  $('.currency').ariaLabel=tr('Currency','Валюта')
  all('#languages button').forEach(el=>el.ariaPressed=String(el.lang===lang))
  originals.forEach(([el,en])=>el.innerHTML=tr(en,el.dataset.ru))
+ all('a[href^="legal"]').forEach(link=>link.href=legalPage()+link.hash)
  questions();plans();menu(false)
  writeStore('lang',lang)
  const shift=anchor?anchor.getBoundingClientRect().top-before:0

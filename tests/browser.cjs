@@ -65,6 +65,26 @@ async function test() {
     assert.equal(await page.locator('.order-cta').getAttribute('href'), 'https://discord.gg/K3Z9QDzE2d')
     assert.equal(await page.locator('.order-cta').getAttribute('target'), '_blank')
     assert.equal(await page.locator('.order-cta').getAttribute('rel'), 'noopener noreferrer')
+    async function checkPolicies(lang, file, width) {
+      assert.equal(await page.locator('footer a[href$="#terms"]').getAttribute('href'), file + '#terms')
+      assert.equal(await page.locator('.pricing-payment a').getAttribute('href'), file + '#licenses')
+      const [policies] = await Promise.all([
+        page.waitForEvent('popup'),
+        page.locator('.order-legal a[href$="#privacy"]').click(),
+      ])
+      await policies.setViewportSize({width, height:800})
+      await policies.locator('#privacy h2').waitFor()
+      assert(policies.url().endsWith(file + '#privacy'))
+      assert.equal(await policies.locator('html').getAttribute('lang'), lang)
+      assert(await policies.evaluate(() => [...document.querySelectorAll('a[href^="#"]')]
+        .every(link => document.getElementById(link.hash.slice(1)))))
+      await policies.evaluate(() => document.fonts.ready)
+      assert(await policies.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await policies.locator('nav a[href="#terms"]').click()
+      await policies.locator('#terms:target').waitFor()
+      await policies.close()
+    }
+    await checkPolicies('en', 'legal.html', 1280)
     await page.locator('dialog .close').click()
     assert.equal(await page.locator('dialog[open]').count(), 0)
     await page.emulateMedia({reducedMotion:'reduce'})
@@ -110,6 +130,7 @@ async function test() {
     assert(dialogBox && Math.abs(dialogBox.width - 375) <= 1)
     assert(Math.abs(dialogBox.y + dialogBox.height - 800) <= 1)
     assert(await page.locator('dialog').evaluate(box => box.scrollWidth <= box.clientWidth))
+    await checkPolicies('ru', 'legal-ru.html', 320)
     await page.locator('.back-plans').click()
     assert.equal(await page.locator('dialog[open]').count(), 0)
     await page.setViewportSize({width:1280, height:800})
