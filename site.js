@@ -19,8 +19,17 @@ function questions(){
  const existing=all('.questions > div')
  if(existing.length){
   existing.forEach((row,i)=>{
-   row.querySelector('button').firstChild.nodeValue=faq[i][ru?2:0]
-   row.querySelector('p').textContent=faq[i][ru?3:1]
+   const item=faq[i]
+   if(!item)return
+   const btn=row.querySelector('button'),panel=row.querySelector('[role=region]')
+   btn.firstChild.nodeValue=item[ru?2:0]
+   panel.querySelector('p').textContent=item[ru?3:1]
+   if(!row.dataset.enhanced){
+    row.dataset.enhanced='1'
+    btn.ariaExpanded='false'
+    panel.inert=true
+    btn.onclick=()=>{const open=btn.ariaExpanded==='true';btn.ariaExpanded=String(!open);panel.inert=open}
+   }
   })
   return
  }
@@ -66,36 +75,37 @@ function orderModal(name,term,amount,featured){
  box.showModal()
 }
 function plans(){
- const names=tr(['1 Month','3 Months','Lifetime'],['1 месяц','3 месяца','Навсегда'])
- const terms=tr(['30 days','90 days','One-time purchase'],['30 дней','90 дней','Разовая покупка'])
- const updates=tr(['30 days of updates','90 days of updates','Lifetime updates'],['30 дней обновлений','90 дней обновлений','Обновления навсегда'])
- const support=tr(['Community support','Priority support','Priority support'],['Поддержка в сообществе','Приоритетная поддержка','Приоритетная поддержка'])
+ const cards=[...$('.plans').children]
  const access=tr('Full client access','Полный доступ к клиенту')
  const modules=tr('All visual modules','Все визуальные модули')
- const amounts=currency==='USD'?[9.99,19.99,29.99].map(v=>'$'+v):[899,1799,2699].map(v=>v+' ₽')
+ const data=cards.map(card=>({
+  name:tr(card.dataset.nameEn,card.dataset.nameRu),
+  term:tr(card.dataset.termEn,card.dataset.termRu),
+  updates:tr(card.dataset.updatesEn,card.dataset.updatesRu),
+  support:tr(card.dataset.supportEn,card.dataset.supportRu),
+  amount:currency==='USD'?'$'+card.dataset.usd:card.dataset.rub+' ₽'
+ }))
  all('.currency button').forEach(b=>b.ariaPressed=String(b.textContent===currency))
- names.forEach((name,i)=>{
- const amount=amounts[i]
- const card=$('.plans').children[i]||document.createElement('article')
- const perks=[access,modules,updates[i],support[i]]
+ data.forEach((plan,i)=>{
+ const card=cards[i]
+ const perks=[access,modules,plan.updates,plan.support]
  card.innerHTML=`
  <div class="plan-cover">
-  <h3>${name}</h3>
+  <h3>${plan.name}</h3>
   <span class="plan-index" aria-hidden="true">0${i+1}</span>
  </div>
  <div class="plan-details">
-  <div class="plan-charge"><strong>${amount}</strong><small>${terms[i]}</small></div>
+  <div class="plan-charge"><strong>${plan.amount}</strong><small>${plan.term}</small></div>
   <ul class="plan-perks">
    ${perks.map(perk=>`<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${perk}</li>`).join('')}
   </ul>
-  <a class="btn ${i===2?'primary':''} plan-buy" href="${discordInvite}" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-controls="modal" aria-label="${tr('Buy','Купить')} ${name} ${tr('via Discord','через Discord')}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</a>
+  <a class="btn ${i===data.length-1?'primary':''} plan-buy" href="${discordInvite}" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-controls="modal" aria-label="${tr('Buy','Купить')} ${plan.name} ${tr('via Discord','через Discord')}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</a>
  </div>`
  card.querySelector('.plan-buy').onclick=e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
   e.preventDefault()
-  orderModal(name,terms[i],amount,i===2)
+  orderModal(plan.name,plan.term,plan.amount,i===data.length-1)
  }
- if(!card.parentNode)$('.plans').append(card)
  })
 }
 all('.currency button').forEach(b=>b.onclick=()=>{currency=b.textContent;writeStore('currency',currency);plans()})
@@ -156,7 +166,7 @@ function track(){
  canvas.style.opacity=Math.max(0,1-scrollY/innerHeight)
 }
 const canvas=$('canvas'),ctx=canvas.getContext('2d')
-let w,h,mx=0,my=0,x=0,y=0,last=0
+let w,h,mx=0,my=0,x=0,y=0,lastPaint=0
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const stars=Array.from({length:350},()=>[Math.random(),Math.random(),Math.random()])
 let heroCenter
@@ -165,17 +175,20 @@ function resize(){
  track()
  positionIndicator()
  w=innerWidth;h=innerHeight
- const d=Math.min(devicePixelRatio,1.6)
+ const d=Math.min(devicePixelRatio,w<650?1.35:1.6)
  canvas.width=w*d;canvas.height=h*d;ctx.setTransform(d,0,0,d,0,0)
- paint(performance.now())
+ lastPaint=performance.now()
+ paint(lastPaint)
 }
 function paint(ms){
  const t=motion.matches?0:ms*.001
+ const small=w<650,curves=small?28:54,steps=small?70:150,starCount=small?180:stars.length
  x+=((motion.matches?0:mx)-x)*.055
  y+=((motion.matches?0:my)-y)*.055
  ctx.clearRect(0,0,w,h)
  ctx.fillStyle='#9ddaff'
- for(const [a,b,k] of stars){
+ for(let s=0;s<starCount;s++){
+  const [a,b,k]=stars[s]
   ctx.globalAlpha=.13+.63*(.5+.5*Math.sin(t*1.7+a*70))
   ctx.fillRect(a*w+x*k*32,((b*h-t*9*k)%h+h)%h+y*k*25,1.9*k+.45,1.9*k+.45)
  }
@@ -186,13 +199,13 @@ function paint(ms){
  fade.addColorStop(0,'#2fdcff');fade.addColorStop(.58,'#147bff');fade.addColorStop(1,'#334dff00')
  ctx.strokeStyle=fade
  const alpha=ctx.globalAlpha
- for(let j=0;j<54;j++){
-  const v=j/54
+ for(let j=0;j<curves;j++){
+  const v=j/curves
   ctx.beginPath()
-  for(let i=0;i<=150;i++){
-   const u=i/75-1,a=Math.abs(u)*(w<650?.69:1),phase=t*.84+v*4
+  for(let i=0;i<=steps;i++){
+   const u=i/(steps/2)-1,a=Math.abs(u)*(small?.69:1),phase=t*.84+v*4
    const z=.31-.44*a*a+.13*a*Math.sin(u*8+phase)+.055*a*Math.cos(u*14-phase)+.16*v+.033*Math.sin(u*7-t+v*3)
-   ctx.lineTo(i*w/150,base+height*z+y*30+x*35*u)
+   ctx.lineTo(i*w/steps,base+height*z+y*30+x*35*u)
   }
   ctx.globalAlpha=alpha*(.12+.48*Math.pow(1-v,9)+.15*Math.pow(.5+.5*Math.sin(v*13-t*2),5))
   ctx.lineWidth=j===0?1.8:.85;ctx.stroke()
@@ -200,7 +213,9 @@ function paint(ms){
  ctx.globalAlpha=1
 }
 function animate(ms){
- if(!motion.matches && scrollY<h){paint(ms);last=ms}
+ if(!motion.matches && !document.hidden && scrollY<h && ms-lastPaint>=(w<650?33:0)){
+  paint(ms);lastPaint=ms
+ }
  requestAnimationFrame(animate)
 }
 window.onpointermove=e=>{mx=e.clientX/w-.5;my=e.clientY/h-.5}

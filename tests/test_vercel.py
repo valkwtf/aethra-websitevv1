@@ -26,17 +26,37 @@ class VercelTest(unittest.TestCase):
     def test_static_build(self):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder)
-            build(out)
+            build(out, ORIGIN)
             self.assertEqual({p.name for p in out.iterdir()}, {
                 "account.html", "account.js", "account.css", "site.js", "effects.css",
-                "index.html", "inter.ttf", "OFL.txt", "mark.svg", "uk.svg",
+                "index.html", "inter.ttf", "inter.woff2", "OFL.txt", "mark.svg", "uk.svg",
                 "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
-                "404.html", "404.css",
+                "og.png", "robots.txt", "sitemap.xml", "404.html", "404.css",
             })
-            self.assertIn('href="/account"', (out/"index.html").read_text())
+            html = (out/"index.html").read_text()
+            self.assertIn('href="/account"', html)
+            self.assertIn(f'<link rel="canonical" href="{ORIGIN}/">', html)
+            self.assertIn(f'<meta property="og:image" content="{ORIGIN}/og.png">', html)
+            self.assertIn('$9.99', html)
+            self.assertIn('data-usd="9.99"', html)
+            self.assertIn('Lifetime updates', html)
+            self.assertNotIn("9.99", (out/"site.js").read_text())
+            self.assertIn('id="faq-question-0"', html)
+            self.assertIn('Aethra is a Fabric client', html)
+            self.assertNotIn("__SITE_ORIGIN__", html)
+            self.assertIn("inter.woff2", (out/"effects.css").read_text())
+            self.assertIn("font-display:swap", (out/"effects.css").read_text())
+            self.assertIn("inter.woff2", (out/"404.css").read_text())
+            self.assertIn('name="robots" content="noindex', (out/"account.html").read_text())
+            robots = (out/"robots.txt").read_text()
+            self.assertIn("Disallow: /account", robots)
+            self.assertIn(f"Sitemap: {ORIGIN}/sitemap.xml", robots)
+            self.assertIn(f"<loc>{ORIGIN}/</loc>", (out/"sitemap.xml").read_text())
             config = json.loads(Path("vercel.json").read_text())
             headers = {h["key"]:h["value"] for h in config["headers"][0]["headers"]}
             self.assertEqual(headers["Content-Security-Policy"], HEADERS["Content-Security-Policy"])
+            account_headers = {h["key"]:h["value"] for h in config["headers"][1]["headers"]}
+            self.assertEqual(account_headers["X-Robots-Tag"], "noindex, nofollow")
             rewrites = {r["source"] for r in config["rewrites"]}
             self.assertFalse({"/manifest", "/client.jar"} & rewrites)
             redirects = {r["source"]:r["destination"] for r in config["redirects"]}

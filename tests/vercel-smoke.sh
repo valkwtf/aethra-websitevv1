@@ -19,6 +19,9 @@ for n in $(seq 1 60); do
   sleep 1
 done
 curl -fsS "$base/" | grep -q 'href="/account"'
+curl -fsS "$base/robots.txt" | grep -q 'Sitemap:'
+curl -fsS "$base/sitemap.xml" | grep -q '<urlset'
+curl -fsS "$base/og.png" >/dev/null
 curl -fsS "$base/account" | grep -q 'id="login"'
 curl -fsS "$base/account.js" | grep -q 'async function dashboard'
 # A deployment without secrets must route to the function and fail closed.

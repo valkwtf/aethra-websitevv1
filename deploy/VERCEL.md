@@ -2,6 +2,8 @@
 
 Use the repository root and the **Other** preset. Vercel serves the static site at `/`, the dashboard at `/account`, and the Starlette application through `api/gateway.py`. The build copies only the website and account assets into `public/`. Checkout stays disabled. You can issue keys manually after you enable admin MFA.
 
+The static build reads `SITE_ORIGIN` to write absolute canonical, Open Graph, sitemap and robots URLs. Set the same value used by the API.
+
 ## 1. Choose one database
 
 ### Turso (libSQL)

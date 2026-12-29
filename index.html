@@ -1,7 +1,33 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aethra Client · Minecraft Java Edition</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="effects.css">
+<meta name="description" content="A Fabric client for Minecraft Java Edition with a customizable HUD, visual effects and camera controls.">
+<meta name="theme-color" content="#020710">
+<link rel="canonical" href="__SITE_ORIGIN__/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aethra Client">
+<meta property="og:title" content="Aethra Client · Minecraft Java Edition">
+<meta property="og:description" content="Customize your HUD, visuals and camera in Minecraft Java Edition.">
+<meta property="og:url" content="__SITE_ORIGIN__/">
+<meta property="og:image" content="__SITE_ORIGIN__/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aethra Client — Minecraft Java Edition">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Aethra Client · Minecraft Java Edition">
+<meta name="twitter:description" content="Customize your HUD, visuals and camera in Minecraft Java Edition.">
+<meta name="twitter:image" content="__SITE_ORIGIN__/og.png">
+<meta name="twitter:image:alt" content="Aethra Client — Minecraft Java Edition">
+<link rel="icon" href="mark.svg">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="effects.css">
+</head>
 <body><canvas aria-hidden="true"></canvas>
 <header>
   <div class="topbar">
@@ -59,13 +85,88 @@
     </div>
     <div class="currency" role="group" aria-label="Currency"><button>USD</button><button>RUB</button></div>
   </div>
-  <div class="plans"></div>
+  <div class="plans">
+    <article data-name-en="1 Month" data-name-ru="1 месяц" data-term-en="30 days" data-term-ru="30 дней" data-updates-en="30 days of updates" data-updates-ru="30 дней обновлений" data-support-en="Community support" data-support-ru="Поддержка в сообществе" data-usd="9.99" data-rub="899">
+      <div class="plan-cover">
+        <h3>1 Month</h3>
+        <span class="plan-index" aria-hidden="true">01</span>
+      </div>
+      <div class="plan-details">
+        <div class="plan-charge"><strong>$9.99</strong><small>30 days</small></div>
+        <ul class="plan-perks">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Full client access</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>All visual modules</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>30 days of updates</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Community support</li>
+        </ul>
+        <a class="btn plan-buy" href="https://discord.gg/K3Z9QDzE2d" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-controls="modal" aria-label="Buy 1 Month via Discord"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20 5a18 18 0 0 0-4.6-1.5l-.6 1.2a18 18 0 0 0-5.6 0l-.6-1.2A18 18 0 0 0 4 5C1.7 8.6.7 12.8 1 17.2a18 18 0 0 0 5.7 2.9l1.2-2-2-1.1.5-.4a13 13 0 0 0 11.2 0l.5.4-2 1.1 1.2 2a18 18 0 0 0 5.7-2.9C23.3 12.8 22.3 8.6 20 5ZM10 12.4a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Zm7.6 0a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Z"/></svg>Buy via Discord</a>
+      </div>
+    </article>
+    <article data-name-en="3 Months" data-name-ru="3 месяца" data-term-en="90 days" data-term-ru="90 дней" data-updates-en="90 days of updates" data-updates-ru="90 дней обновлений" data-support-en="Priority support" data-support-ru="Приоритетная поддержка" data-usd="19.99" data-rub="1799">
+      <div class="plan-cover">
+        <h3>3 Months</h3>
+        <span class="plan-index" aria-hidden="true">02</span>
+      </div>
+      <div class="plan-details">
+        <div class="plan-charge"><strong>$19.99</strong><small>90 days</small></div>
+        <ul class="plan-perks">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Full client access</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>All visual modules</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>90 days of updates</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Priority support</li>
+        </ul>
+        <a class="btn plan-buy" href="https://discord.gg/K3Z9QDzE2d" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-controls="modal" aria-label="Buy 3 Months via Discord"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20 5a18 18 0 0 0-4.6-1.5l-.6 1.2a18 18 0 0 0-5.6 0l-.6-1.2A18 18 0 0 0 4 5C1.7 8.6.7 12.8 1 17.2a18 18 0 0 0 5.7 2.9l1.2-2-2-1.1.5-.4a13 13 0 0 0 11.2 0l.5.4-2 1.1 1.2 2a18 18 0 0 0 5.7-2.9C23.3 12.8 22.3 8.6 20 5ZM10 12.4a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Zm7.6 0a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Z"/></svg>Buy via Discord</a>
+      </div>
+    </article>
+    <article data-name-en="Lifetime" data-name-ru="Навсегда" data-term-en="One-time purchase" data-term-ru="Разовая покупка" data-updates-en="Lifetime updates" data-updates-ru="Обновления навсегда" data-support-en="Priority support" data-support-ru="Приоритетная поддержка" data-usd="29.99" data-rub="2699">
+      <div class="plan-cover">
+        <h3>Lifetime</h3>
+        <span class="plan-index" aria-hidden="true">03</span>
+      </div>
+      <div class="plan-details">
+        <div class="plan-charge"><strong>$29.99</strong><small>One-time purchase</small></div>
+        <ul class="plan-perks">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Full client access</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>All visual modules</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Lifetime updates</li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Priority support</li>
+        </ul>
+        <a class="btn primary plan-buy" href="https://discord.gg/K3Z9QDzE2d" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-controls="modal" aria-label="Buy Lifetime via Discord"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20 5a18 18 0 0 0-4.6-1.5l-.6 1.2a18 18 0 0 0-5.6 0l-.6-1.2A18 18 0 0 0 4 5C1.7 8.6.7 12.8 1 17.2a18 18 0 0 0 5.7 2.9l1.2-2-2-1.1.5-.4a13 13 0 0 0 11.2 0l.5.4-2 1.1 1.2 2a18 18 0 0 0 5.7-2.9C23.3 12.8 22.3 8.6 20 5ZM10 12.4a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Zm7.6 0a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Z"/></svg>Buy via Discord</a>
+      </div>
+    </article>
+  </div>
   <p class="pricing-payment" data-ru="Выберите тариф и откройте тикет в Discord, чтобы договориться об оплате.">Choose a plan and open a Discord ticket to arrange payment.</p>
 </section>
-<section data-page="faq" id="faq"><div class="faq-title"><span class="tag">FAQ</span><h2 data-ru="Частые <em>вопросы</em>">Frequently asked <em>questions</em></h2></div><div class="questions"></div></section>
+<section data-page="faq" id="faq"><div class="faq-title"><span class="tag">FAQ</span><h2 data-ru="Частые <em>вопросы</em>">Frequently asked <em>questions</em></h2></div>
+  <div class="questions">
+    <div>
+      <button id="faq-question-0" aria-expanded="true" aria-controls="faq-panel-0">What is Aethra Client?<i aria-hidden="true">+</i></button>
+      <div id="faq-panel-0" role="region" aria-labelledby="faq-question-0"><p>Aethra is a Fabric client for Minecraft Java Edition that lets you customize the HUD, visuals and camera.</p></div>
+    </div>
+    <div>
+      <button id="faq-question-1" aria-expanded="true" aria-controls="faq-panel-1">What are the system requirements for Aethra Client?<i aria-hidden="true">+</i></button>
+      <div id="faq-panel-1" role="region" aria-labelledby="faq-question-1"><p>The current build targets Minecraft Java Edition 1.21.11, Fabric Loader 0.19.3 and Fabric API 0.141.6. Bedrock Edition is unsupported.</p></div>
+    </div>
+    <div>
+      <button id="faq-question-2" aria-expanded="true" aria-controls="faq-panel-2">How can I use Aethra Client?<i aria-hidden="true">+</i></button>
+      <div id="faq-panel-2" role="region" aria-labelledby="faq-question-2"><p>Start with a compatible Fabric profile. The client download and installation guide are not available in this preview. Check server rules before playing online.</p></div>
+    </div>
+    <div>
+      <button id="faq-question-3" aria-expanded="true" aria-controls="faq-panel-3">What features does Aethra Client offer?<i aria-hidden="true">+</i></button>
+      <div id="faq-panel-3" role="region" aria-labelledby="faq-question-3"><p>Adjust fog and time of day with Ambience, look around with FreeLook or reposition held items with ViewModel.</p></div>
+    </div>
+    <div>
+      <button id="faq-question-4" aria-expanded="true" aria-controls="faq-panel-4">Is my data safe when using Aethra Client?<i aria-hidden="true">+</i></button>
+      <div id="faq-panel-4" role="region" aria-labelledby="faq-question-4"><p>This preview asks for no account credentials or payment details. The website privacy notice covers this page only. Review the client’s own data practices before installing it.</p></div>
+    </div>
+    <div>
+      <button id="faq-question-5" aria-expanded="true" aria-controls="faq-panel-5">How do I buy a license?<i aria-hidden="true">+</i></button>
+      <div id="faq-panel-5" role="region" aria-labelledby="faq-question-5"><p>Choose a plan, join our Discord server and open a ticket. Confirm the price and payment method there. No payments are taken on this website.</p></div>
+    </div>
+  </div></section>
 </main><footer id="community">
 <div><a class="brand" href="#home"><i class="logo"></i>Aethra</a><span>Minecraft Java Edition</span></div>
-<div><b data-ru="Навигация">Explore</b><a href="#home" data-ru="Главная">Home</a><a href="#features" data-ru="Обзор">Features</a><a href="#pricing" data-ru="Тарифы">Pricing</a><a href="#faq">FAQ</a></div>
+<div><b data-ru="Навигация">Explore</b><a href="#home" data-ru="Главная">Home</a><a href="#features" data-ru="Обзор">Features</a><a href="#pricing" data-ru="Тарифы">Pricing</a><a href="#faq">FAQ</a><a href="/account" data-ru="Аккаунт">Account</a></div>
 <div><b data-ru="Сообщество">Community</b><a href="https://discord.gg/K3Z9QDzE2d" target="_blank" rel="noopener noreferrer">Discord ↗</a><span>Telegram · <span data-ru="Скоро">Coming soon</span></span></div>
 <div><b data-ru="Документы">Legal</b><a href="#privacy" data-ru="Конфиденциальность">Privacy Policy</a><a href="#terms" data-ru="Условия использования">Terms of Service</a></div>
 <small data-ru="© Aethra Client · Проект не связан с Mojang или Microsoft.">© Aethra Client · Not affiliated with Mojang or Microsoft.</small></footer>

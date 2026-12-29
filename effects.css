@@ -3,13 +3,11 @@ article{background:linear-gradient(145deg,#101f34,#060f1d 70%);border:1px solid 
 article:hover{transform:translateY(-6px);border-color:#47bfff}
 article b{font-size:20px;letter-spacing:-.6px}
 [data-page=faq]{padding-top:75px}
-summary{display:flex;justify-content:space-between;gap:15px}
-summary:hover{color:#85cdff}
 footer{height:auto;display:grid;grid-template-columns:2fr repeat(3,1fr);padding:50px 0 28px;gap:36px;align-items:start}
 footer div{display:grid;gap:15px}footer b,footer .brand{color:white}footer small{grid-column:1/-1;border-top:1px solid #ffffff15;padding-top:22px;font-size:12px}
 footer span{color:#93abcd}footer a{width:fit-content}
-dialog{max-height:80vh}dialog h3{margin:28px 0 0}dialog p{font-size:14px}
-@font-face{font-family:Inter;src:url(inter.ttf)}
+dialog{max-height:80vh}dialog p{font-size:14px}
+@font-face{font-family:Inter;src:url(inter.woff2) format('woff2'),url(inter.ttf) format('truetype');font-display:swap;font-style:normal;font-weight:100 900}
 *{box-sizing:border-box}
 html{font:15px Inter,Arial;color:#f8fbff;background:#020710}
 body{margin:0;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 70%,#07295a66,transparent 58%),radial-gradient(ellipse at 50% -25%,#09346870,transparent 55%)}
@@ -38,19 +36,10 @@ p{color:#a7b7cc;line-height:1.65}
 [data-page=home] p{font-size:clamp(16px,1.4vw,20px);letter-spacing:-.024em;margin:0 auto 34px}
 .actions{justify-content:center;gap:14px;flex-wrap:wrap}
 section>*{animation:enter .55s both}section>:nth-child(2){animation-delay:.06s}section>:nth-child(3){animation-delay:.13s}section>:nth-child(4){animation-delay:.2s}
-.social{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:740px;margin:auto}
-.social span{color:#5acaff}
-.social article{background:linear-gradient(135deg,#10233bed,#071223ed);border:1px solid #81bfff33;box-shadow:none}
-.social article:hover{border-color:#259eff}
 article{transition:.3s}
 [data-page=faq]{margin:auto}
 [data-page=faq]{max-width:810px}
-details{text-align:left;padding:20px 24px;margin:9px 0;background:#091629eb;border:1px solid #73aeff24;border-radius:14px}
-details[open]{border-color:#318eff88}
-summary{list-style:none;cursor:pointer;font-weight:560}
-summary:after{content:'+';color:#46bfff;transition:.3s}
-details[open] summary:after{transform:rotate(45deg)}
-details[open] p,dialog[open]{animation:enter .3s both}
+dialog[open]{animation:enter .3s both}
 dialog{color:white;background:#091528;border:1px solid #478cef66;border-radius:20px;padding:32px;width:min(440px,92%)}
 dialog::backdrop{background:#010810ba;backdrop-filter:blur(9px)}
 footer{color:#9baec5;font-size:13px;border-top:1px solid #679cd529;margin-block:0;padding:32px 0 20px;gap:25px}

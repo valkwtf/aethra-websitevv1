@@ -31,7 +31,8 @@ WEB = {
 }
 CLIENT = {"challenge": licenses.challenge, "lease": licenses.lease, "premium": licenses.premium,
           "activation-challenge": licenses.activation_challenge, "activate": licenses.activate}
-ASSETS = {"site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "account.js", "account.css",
+ASSETS = {"site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "inter.woff2",
+          "account.js", "account.css", "og.png", "robots.txt", "sitemap.xml",
           "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
           "404.html", "404.css"}
 HEADERS = {
@@ -117,14 +118,17 @@ def create_app(settings, owner_password, *, vercel=False, **kwargs):
             return service.storage.download(name)
         if name in ("", "index.html"):
             html = (ROOT.parent / "index.html").read_text()
-            return HTMLResponse(html.replace('<div><b data-ru="Навигация">Explore</b>',
-                                '<div><b data-ru="Навигация">Explore</b>'
-                                '<a href="/account" data-ru="Аккаунт">Account</a>'))
+            return HTMLResponse(html.replace("__SITE_ORIGIN__", settings.origin.rstrip("/")))
         if name == "account":
             return FileResponse(ROOT / "account.html")
+        if name in ("robots.txt", "sitemap.xml"):
+            body = (ROOT.parent / name).read_text().replace("__SITE_ORIGIN__", settings.origin.rstrip("/"))
+            media = "text/plain" if name == "robots.txt" else "application/xml"
+            return Response(body, media_type=media)
         if name in ASSETS:
             folder = ROOT if name.startswith("account.") else ROOT.parent
-            return FileResponse(folder / name)
+            media = {"inter.woff2":"font/woff2","inter.ttf":"font/ttf"}.get(name)
+            return FileResponse(folder / name, media_type=media)
         if name in ("manifest", "client.jar") and settings.releases:
             path = settings.releases / name
             if path.is_file():

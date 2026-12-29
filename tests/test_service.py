@@ -159,6 +159,24 @@ class ServiceTest(unittest.TestCase):
         with self.server.transaction({}) as c:
             verify_audit(c.db, self.keys)
 
+    def test_public_assets_and_seo(self):
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
+        self.assertIn(f'<link rel="canonical" href="{ORIGIN}/">', home.text)
+        self.assertIn('href="/account"', home.text)
+        self.assertIn('id="faq-question-0"', home.text)
+        robots = self.client.get("/robots.txt")
+        self.assertEqual(robots.headers["content-type"], "text/plain; charset=utf-8")
+        self.assertIn(f"Sitemap: {ORIGIN}/sitemap.xml", robots.text)
+        sitemap = self.client.get("/sitemap.xml")
+        self.assertEqual(sitemap.headers["content-type"], "application/xml")
+        self.assertIn(f"<loc>{ORIGIN}/</loc>", sitemap.text)
+        self.assertIn('name="robots" content="noindex', self.client.get("/account").text)
+        font = self.client.get("/inter.woff2")
+        self.assertEqual(font.status_code, 200)
+        self.assertEqual(font.headers["content-type"], "font/woff2")
+        self.assertEqual(self.client.get("/og.png").headers["content-type"], "image/png")
+
     def test_batch_page_order_and_history_cursor(self):
         self.sign_in()
         self.enroll()
