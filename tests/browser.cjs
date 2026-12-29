@@ -33,6 +33,9 @@ async function test() {
     const compact = await bar.boundingBox()
     assert(compact.height < expanded.height && compact.width < expanded.width)
     await page.locator('nav a[href="#pricing"]').click()
+    const prices = page.locator('.plan-charge strong')
+    assert.deepEqual(await prices.allTextContents(), ['$9.99', '$19.99', '$29.99'])
+    await page.locator('.plan-cover img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
     assert.equal(await page.locator('#community a[href="https://discord.gg/K3Z9QDzE2d"]').count(), 1)
     await page.locator('.plans article').first().locator('button').click()
     assert.match(await page.locator('#content').innerText(), /open a ticket to buy/)
@@ -54,12 +57,15 @@ async function test() {
     await page.emulateMedia({reducedMotion:'no-preference'})
     await page.setViewportSize({width:375, height:800})
     await page.getByText('RUB', {exact:true}).click()
+    assert.deepEqual(await prices.allTextContents(), ['899 ₽', '1799 ₽', '2699 ₽'])
     assert.equal(await features.first().locator('h3').innerText(), 'Производительность')
     assert.equal(await page.locator('.plans article').count(), 3)
     for (const width of [320, 760, 1101]) {
       await page.setViewportSize({width, height:800})
       assert(await features.evaluateAll(cards => cards.every(card =>
         card.scrollWidth <= card.clientWidth && card.querySelector('h3').scrollWidth <= card.querySelector('h3').clientWidth)))
+      assert(await page.locator('.plans article').evaluateAll(cards =>
+        cards.every(card => card.scrollWidth <= card.clientWidth)))
     }
     await page.setViewportSize({width:375, height:800})
     await page.locator('.plans article').last().locator('button').click()

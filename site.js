@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const discordInvite='https://discord.gg/K3Z9QDzE2d'
+const discordIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20 5a18 18 0 0 0-4.6-1.5l-.6 1.2a18 18 0 0 0-5.6 0l-.6-1.2A18 18 0 0 0 4 5C1.7 8.6.7 12.8 1 17.2a18 18 0 0 0 5.7 2.9l1.2-2-2-1.1.5-.4a13 13 0 0 0 11.2 0l.5.4-2 1.1 1.2 2a18 18 0 0 0 5.7-2.9C23.3 12.8 22.3 8.6 20 5ZM10 12.4a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Zm7.6 0a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Z"/></svg>'
 let ru=false,currency='USD'
 const tr=(en,other)=>ru?other:en
 const faq=[
@@ -34,6 +35,7 @@ function modal(title,message,body=''){
 function plans(){
  const names=tr(['1 Month','3 Months','Lifetime'],['1 месяц','3 месяца','Навсегда'])
  const terms=tr(['30 days','90 days','One-time purchase'],['30 дней','90 дней','Разовая покупка'])
+ const artwork=['plan-campfire.webp','plan-cavern.webp','plan-keep.webp']
  const icons=['M4 5h16v16H4zM4 10h16M8 3v4m8-4v4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M2 6l5 5 5-8 5 8 5-5-3 12H5zM6 21h12']
  all('.currency button').forEach(b=>b.ariaPressed=String(b.textContent===currency))
  names.forEach((name,i)=>{
@@ -41,15 +43,14 @@ function plans(){
  const card=$('.plans').children[i]||document.createElement('article')
  const planIcon=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`
  card.innerHTML=`
- ${planIcon}<b>${name}</b><strong>${amount}</strong><small>${terms[i]}</small>
- <ul>
-  <li>${tr('Full client access','Полный доступ')}</li>
-  <li>${tr('All visual modules','Все визуальные модули')}</li>
-  <li>${tr('Client updates','Обновления клиента')}</li>
- </ul>
- <button class="btn ${i===1?'primary':''}">${tr('Buy via Discord','Купить через Discord')}
-  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
- </button>`
+ <div class="plan-cover">
+  <img src="${artwork[i]}" alt="" loading="lazy">
+  <h3>${name}</h3>
+ </div>
+ <div class="plan-details">
+  <div class="plan-charge"><strong>${amount}</strong><small>${terms[i]}</small></div>
+  <button class="btn ${i===1?'primary':''}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</button>
+ </div>`
  card.querySelector('button').onclick=()=>{
  const box=$('dialog')
  box.classList.add('order')
@@ -64,7 +65,7 @@ function plans(){
  </div>
  <p>${tr('Join our Discord server and <strong>open a ticket to buy</strong>. Share your plan and confirm the price and payment method in the ticket.','Вступите в наш Discord и <strong>создайте тикет</strong>. Укажите тариф и уточните цену и способ оплаты в тикете.')}</p>
  <a class="btn primary" href="${discordInvite}" target="_blank" rel="noopener noreferrer">
-  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20 5a18 18 0 0 0-4.6-1.5l-.6 1.2a18 18 0 0 0-5.6 0l-.6-1.2A18 18 0 0 0 4 5C1.7 8.6.7 12.8 1 17.2a18 18 0 0 0 5.7 2.9l1.2-2-2-1.1.5-.4a13 13 0 0 0 11.2 0l.5.4-2 1.1 1.2 2a18 18 0 0 0 5.7-2.9C23.3 12.8 22.3 8.6 20 5ZM10 12.4a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Zm7.6 0a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Z"/></svg>
+  ${discordIcon}
   ${tr('Join Discord','Вступить в Discord')}
  </a>
  <form method="dialog"><button class="back-plans">${tr('Back to plans','Вернуться к тарифам')}</button></form>`
@@ -100,6 +101,7 @@ function language(lang){
  ru=lang==='ru'
  document.documentElement.lang=lang
  $('.language span').textContent=tr('English','Русский')
+ $('.currency').ariaLabel=tr('Currency','Валюта')
  all('#languages button').forEach(el=>el.ariaPressed=String(el.lang===lang))
  originals.forEach(([el,en])=>el.innerHTML=tr(en,el.dataset.ru))
  questions();plans();menu(false)
