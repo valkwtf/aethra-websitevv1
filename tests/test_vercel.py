@@ -46,6 +46,18 @@ class VercelTest(unittest.TestCase):
             self.assertIn('id="faq-question-0"', html)
             self.assertIn('Aethra is a Fabric client', html)
             self.assertNotIn("__SITE_ORIGIN__", html)
+            for name in ("legal.html", "legal-ru.html"):
+                legal = (out/name).read_text()
+                for section in ("privacy", "licenses", "security", "withdrawal",
+                                "delivery", "refunds", "terms", "rules", "contact"):
+                    self.assertIn(f'id="{section}"', legal)
+                    self.assertIn(f'href="#{section}"', legal)
+                self.assertNotIn("[name and address]", legal)
+                self.assertIn("discord.gg/K3Z9QDzE2d", legal)
+            self.assertIn("do not need to give a reason or provide a home address",
+                          (out/"legal.html").read_text())
+            self.assertIn("не нужны причина отказа и домашний адрес",
+                          (out/"legal-ru.html").read_text())
             self.assertIn("inter.woff2", (out/"effects.css").read_text())
             self.assertIn("font-display:swap", (out/"effects.css").read_text())
             self.assertIn("inter.woff2", (out/"404.css").read_text())
