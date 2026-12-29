@@ -46,12 +46,10 @@ function plans(){
  const access=tr('Full client access','Полный доступ к клиенту')
  const modules=tr('All visual modules','Все визуальные модули')
  const amounts=currency==='USD'?[9.99,19.99,29.99].map(v=>'$'+v):[899,1799,2699].map(v=>v+' ₽')
- const icons=['M4 5h16v16H4zM4 10h16M8 3v4m8-4v4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M2 6l5 5 5-8 5 8 5-5-3 12H5zM6 21h12']
  all('.currency button').forEach(b=>b.ariaPressed=String(b.textContent===currency))
  names.forEach((name,i)=>{
  const amount=amounts[i]
  const card=$('.plans').children[i]||document.createElement('article')
- const planIcon=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`
  const perks=[access,modules,updates[i],support[i]]
  card.innerHTML=`
  <div class="plan-cover">
@@ -63,29 +61,8 @@ function plans(){
   <ul class="plan-perks">
    ${perks.map(perk=>`<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${perk}</li>`).join('')}
   </ul>
-  <button class="btn ${i===2?'primary':''}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</button>
+  <a class="btn ${i===2?'primary':''}" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</a>
  </div>`
- card.querySelector('button').onclick=()=>{
- const box=$('dialog')
- box.classList.add('order')
- box.addEventListener('close',()=>box.classList.remove('order'),{once:true})
- $('#content').innerHTML=`
- <div class="order-brand"><i class="logo"></i>Aethra Client</div>
- <h2 id="modal-title">${tr('Buy via','Покупка в')} <em>Discord</em></h2>
- <div class="order-plan">
-  ${planIcon}
-  <div><b>${name}</b><small>${terms[i]}</small></div>
-  <div class="order-price"><b>${amount}</b><small>${currency}</small></div>
- </div>
- <p>${tr('Join our Discord server and <strong>open a ticket to buy</strong>. Share your plan and confirm the price and payment method in the ticket.','Вступите в наш Discord и <strong>создайте тикет</strong>. Укажите тариф и уточните цену и способ оплаты в тикете.')}</p>
- <a class="btn primary" href="${discordInvite}" target="_blank" rel="noopener noreferrer">
-  ${discordIcon}
-  ${tr('Join Discord','Вступить в Discord')}
- </a>
- <form method="dialog"><button class="back-plans">${tr('Back to plans','Вернуться к тарифам')}</button></form>`
- $('.close').ariaLabel=tr('Close','Закрыть')
- box.showModal()
- }
  if(!card.parentNode)$('.plans').append(card)
  })
 }

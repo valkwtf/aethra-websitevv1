@@ -267,7 +267,7 @@ html[lang=ru] .language .btn:before,#languages button[lang=ru]:before{background
 }
 .plan-perks li{display:flex;align-items:center;gap:9px}
 .plan-perks svg{width:16px;height:16px;flex:none;stroke:#54bcff;stroke-width:2.2}
-.plan-details .btn{height:50px;margin-top:auto;padding:0 14px;gap:9px;font-size:14px;border-radius:12px}
+.plan-details .btn{display:flex;align-items:center;justify-content:center;height:50px;margin-top:auto;padding:0 14px;gap:9px;font-size:14px;border-radius:12px}
 .plan-details svg{width:19px;flex:none}
 .plan-details .btn:hover{transform:none}
 .plan-details .btn:hover svg{transform:none}
@@ -303,41 +303,16 @@ html[lang=ru] .language .btn:before,#languages button[lang=ru]:before{background
 .questions p{margin:0 45px 0 0;line-height:1.75;color:#a8bed6}
 .questions p:after{height:26px}
 
-/* Order summary */
+/* Dialogs */
 body:has(dialog[open]){overflow:hidden}
-dialog.order{background:radial-gradient(ellipse at 10% -15%,#12458277,transparent 52%),#07111f;border:1px solid #88bbff38;border-radius:25px;padding:31px;width:min(454px,93%);box-shadow:0 40px 130px #000b}
 dialog .close{background:#ffffff09;color:#b9c9dd;border:1px solid #ffffff12;border-radius:50%;width:32px;height:32px;font-size:20px;line-height:1}
 .close:hover{background:#ffffff20}
-.order-brand,.order-plan{display:flex;align-items:center;gap:10px}
-.order-brand{height:32px;font-weight:700;letter-spacing:-.035em}
-.order-brand .logo{width:24px;height:26px}
-.order h2{font-size:clamp(26px,7.6vw,38px);margin:24px 0;letter-spacing:-.055em}
-.order-plan{gap:14px;padding:17px;background:linear-gradient(120deg,#12326088,#0a1c34);border:1px solid #549dff42;border-radius:16px}
-.order-plan svg{color:#5acaff;width:24px;height:24px;flex:none}
-.order-plan b{font-size:17px;letter-spacing:-.035em}
-.order-plan small{display:block;margin-top:3px;color:#a5bdd6;font-size:12px}
-.order-price{margin-left:auto;text-align:right;white-space:nowrap}
-.order-price b{font-size:22px;letter-spacing:-.05em}
-.order-price small{font-size:11px;letter-spacing:.08em}
-.order p{margin:20px 0 24px;color:#a8bed6}
-.order strong{color:#dfefff;font-weight:600}
-.order .btn{width:100%}
-.order .btn svg{width:22px;height:22px;fill:currentColor;stroke:none}
-.order .btn:hover svg{transform:none}
-.back-plans{display:block;margin:12px auto -10px;padding:10px;color:#a8bed6;font-size:14px}
-.back-plans:hover{color:#78caff}
-@media(max-width:400px){
- .order-plan{padding:13px;gap:10px}
- .order-plan b{font-size:15px}
- .order-price b{font-size:18px}
-}
 @media(max-width:850px){
  #faq{grid-template-columns:1fr;gap:12px;max-width:630px;padding:45px 0 90px}
  .faq-title h2{max-width:100%;font-size:clamp(36px,7vw,48px)}
  .questions p{margin-right:15px}
 }
 @media(max-width:480px){
- dialog.order{padding:22px}
  #home .actions .btn{height:60px;min-width:210px}
  #home .actions .btn:not(.primary){height:60px;min-width:0;padding:0 20px;font-size:15px}
  .language .btn{padding:0 11px}
