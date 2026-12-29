@@ -1,0 +1,49 @@
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;display:grid;place-items:center;padding:32px;
+  color:#f8fbff;background:#020710;
+  background-image:
+    radial-gradient(ellipse at 50% 70%,#07295a66,transparent 58%),
+    radial-gradient(ellipse at 50% -25%,#09346870,transparent 55%);
+  font:15px ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+}
+main{position:relative;width:min(640px,100%);text-align:center}
+.brand{
+  position:fixed;left:50%;top:28px;translate:-50% 0;
+  display:inline-flex;align-items:center;gap:11px;
+  color:#fff;font-size:23px;font-weight:780;letter-spacing:-1px;text-decoration:none;
+}
+.brand img{width:35px;height:37px;filter:drop-shadow(0 0 11px #257fff55)}
+.code{
+  margin:0;font-size:clamp(96px,22vw,190px);font-weight:805;line-height:.85;
+  letter-spacing:-.08em;color:transparent;
+  background:linear-gradient(115deg,#55d6ff,#249cff,#405eff);
+  background-clip:text;-webkit-background-clip:text;
+}
+h1{margin:18px 0 14px;font-size:clamp(34px,6vw,56px);font-weight:805;line-height:1.05;letter-spacing:-.06em}
+h1 em{
+  font-style:normal;color:transparent;
+  background:linear-gradient(115deg,#55d6ff,#249cff,#405eff);
+  background-clip:text;-webkit-background-clip:text;
+}
+p{margin:0 auto;max-width:430px;color:#a7b7cc;line-height:1.65}
+.ru{margin-top:6px;font-size:13px;color:#7f93ad}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:32px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:54px;padding:0 26px;border-radius:14px;
+  color:#f8fbff;font-size:15px;font-weight:610;text-decoration:none;
+  background:#0e1b30de;border:1px solid #95caff36;
+  transition:transform .24s,border-color .24s,filter .24s;
+}
+.btn:hover{transform:translateY(-3px);border-color:#5bbfff;filter:brightness(1.2)}
+.primary{
+  background:linear-gradient(112deg,#244ff6,#068cff);
+  box-shadow:0 6px 36px #056dff55,inset 0 1px #ffffff44;
+}
+@media(max-width:560px){
+  .brand{position:static;display:flex;justify-content:center;margin-bottom:36px;translate:none}
+  .actions{gap:9px}
+  .btn{height:48px;padding:0 18px;font-size:14px}
+}

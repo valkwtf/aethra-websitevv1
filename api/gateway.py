@@ -48,7 +48,7 @@ async def app(scope, receive, send):
     if scope["type"] == "http" and scope["path"] == "/api/gateway":
         query = parse_qs(scope.get("query_string", b"").decode("latin1"))
         routes = query.get("route", [])
-        if len(routes) == 1 and re.fullmatch(r"/(?:api/(?:account|client)/[a-z-]+|manifest|client[.]jar)", routes[0]):
+        if len(routes) == 1 and re.fullmatch(r"/api/(?:account|client)/[a-z-]+", routes[0]):
             scope = {**scope, "path": routes[0], "raw_path": routes[0].encode("ascii")}
     try:
         handler = runtime()

@@ -32,7 +32,8 @@ WEB = {
 CLIENT = {"challenge": licenses.challenge, "lease": licenses.lease, "premium": licenses.premium,
           "activation-challenge": licenses.activation_challenge, "activate": licenses.activate}
 ASSETS = {"site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "account.js", "account.css",
-          "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp"}
+          "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
+          "404.html", "404.css"}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
                                "img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; "
@@ -108,11 +109,12 @@ def create_app(settings, owner_password, *, vercel=False, **kwargs):
 
     def page(request):
         name = request.path_params.get("name", "")
-        if name in ("manifest", "client.jar") and service.storage:
-            return service.storage.download(name)
         if vercel:
             # The CDN serves only the allowlisted files built into public/.
+            # Release downloads are intentionally not exposed by this deployment.
             return Response(status_code=404)
+        if name in ("manifest", "client.jar") and service.storage:
+            return service.storage.download(name)
         if name in ("", "index.html"):
             html = (ROOT.parent / "index.html").read_text()
             return HTMLResponse(html.replace('<div><b data-ru="Навигация">Explore</b>',

@@ -12,7 +12,7 @@ Compile the three Java files into the launcher or Fabric project under package `
 
 ## Hosted downloads
 
-On Vercel, set the origin to the exact HTTPS site named in `SITE_ORIGIN`. The server validates premium access before returning a 303 to a short-lived Cloudflare R2 URL. Rebuild the library with this revision to support that flow. The launcher must also handle a single HTTPS GET redirect for `/manifest` and `/client.jar` to the expected R2 bucket, keeping cookies and credentials on the original origin. Never log signed URLs. The same signature, certificate and rollback checks apply regardless of the download source.
+On Vercel, set the origin to the exact HTTPS site named in `SITE_ORIGIN`. This deployment exposes the account API and the authenticated premium bundle, but not `/manifest` or `/client.jar`; configure the launcher with a separate pinned release origin for those files. The server validates premium access before returning a 303 to a short-lived Cloudflare R2 URL. Rebuild the library with this revision to support that flow. Keep cookies and credentials on the original origin. Never log signed URLs. The same signature, certificate and rollback checks apply regardless of the download source.
 
 ## Release pipeline
 

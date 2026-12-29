@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 async function test() {
   const browser = await chromium.launch()
   try {
-    const page = await browser.newPage({ignoreHTTPSErrors:true, viewport:{width:1280, height:800}})
+    const page = await browser.newPage({ignoreHTTPSErrors:true, locale:'en-US', viewport:{width:1280, height:800}})
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     const cdp = await page.context().newCDPSession(page)
@@ -36,6 +36,20 @@ async function test() {
     const prices = page.locator('.plan-charge strong')
     assert.deepEqual(await prices.allTextContents(), ['$9.99', '$19.99', '$29.99'])
     assert.equal(await page.locator('#pricing img').count(), 0)
+    assert.equal(await page.locator('#home .actions .btn').count(), 2)
+    assert.equal(await page.locator('#home .actions a[href="#features"]').innerText(), 'See features')
+    assert.equal(await page.locator('.plan-compare tbody tr').count(), 5)
+    assert.equal(await page.locator('.plan-compare .compare-badge').innerText(), 'BEST VALUE')
+    assert(await page.locator('.plans article').last().locator('button').evaluate(b => b.classList.contains('primary')))
+    assert(!(await page.locator('.plans article').nth(1).locator('button').evaluate(b => b.classList.contains('primary'))))
+    assert.deepEqual(await page.locator('.plans article').last().locator('.plan-perks li').allTextContents(),
+      ['Full client access', 'All visual modules', 'Lifetime updates', 'Priority support'])
+    assert.equal(await page.locator('#faq-question-0').getAttribute('aria-controls'), 'faq-panel-0')
+    assert.equal(await page.locator('#faq-panel-0').getAttribute('role'), 'region')
+    assert.equal(await page.locator('#faq-panel-0').getAttribute('aria-labelledby'), 'faq-question-0')
+    await page.locator('#faq-question-0').click()
+    assert.equal(await page.locator('#faq-question-0').getAttribute('aria-expanded'), 'true')
+    await page.locator('#faq-question-0').click()
     assert.equal(await page.locator('#community a[href="https://discord.gg/K3Z9QDzE2d"]').count(), 1)
     await page.locator('.plans article').first().locator('button').click()
     assert.match(await page.locator('#content').innerText(), /open a ticket to buy/)
@@ -60,6 +74,13 @@ async function test() {
     assert.deepEqual(await prices.allTextContents(), ['899 ₽', '1799 ₽', '2699 ₽'])
     assert.equal(await features.first().locator('h3').innerText(), 'Производительность')
     assert.equal(await page.locator('.plans article').count(), 3)
+    await page.reload()
+    await prices.first().waitFor()
+    assert.equal(await page.locator('html').getAttribute('lang'), 'ru')
+    assert.deepEqual(await prices.allTextContents(), ['899 ₽', '1799 ₽', '2699 ₽'])
+    assert.equal(await page.evaluate(() => localStorage.getItem('lang')), 'ru')
+    assert.equal(await page.evaluate(() => localStorage.getItem('currency')), 'RUB')
+    assert.equal(await page.locator('#faq-panel-0').getAttribute('role'), 'region')
     for (const width of [320, 760, 1101]) {
       await page.setViewportSize({width, height:800})
       assert(await features.evaluateAll(cards => cards.every(card =>

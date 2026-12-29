@@ -46,7 +46,7 @@ From a private terminal in the checkout, run `python3 deploy/keys.py` (Windows: 
 | `ADMIN_UID` | Optional for upgrades. Keep the existing administrator ID to retain their MFA and licenses. Leave unset for a fresh database |
 | `MIN_BUILD` | Minimum numeric client build, default 1 |
 | `MAX_SESSIONS`, `RESET_SECONDS` | Optional, default 1 and 86400 |
-| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Optional as a group until downloads are enabled |
+| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Optional as a group for authenticated premium downloads |
 
 Do not set `DB_PATH`, `TLS_CERT`, `TLS_KEY`, or `RELEASE_DIR` on Vercel. Do not put release signing keys or a JAR keystore on the service. Missing required settings or incomplete R2 credentials disable the API. For configuration failures, check function logs for `configuration_error`. A 400 can indicate an origin/host mismatch. Check `server_failure` and database permissions for database errors.
 
@@ -56,11 +56,13 @@ Do not set `DB_PATH`, `TLS_CERT`, `TLS_KEY`, or `RELEASE_DIR` on Vercel. Do not 
 2. Under **Security**, enroll an authenticator or passkey. Sign in again using MFA to unlock **Manage licenses**.
 3. To change the password, update `OWNER_PASSWORD` and redeploy. This invalidates web sessions and pending codes. The same owner keeps their MFA and licenses.
 
-## 5. Enable downloads when the client is ready
+## 5. Enable premium downloads when the client is ready
 
-Use a private Cloudflare R2 bucket with public access disabled. Use object-read-only S3 credentials scoped to that bucket. Set all four R2 variables, then redeploy. Upload the signed `client.jar`, its signed `manifest`, and `premium.zip` at the bucket root. See the [Java release guide](../client/README.md).
+Vercel deliberately does not serve `/client.jar` or `/manifest`. Publish the signed release files from a separate, pinned release origin. This deployment exposes only the account API and the authenticated premium bundle.
 
-Public update requests return a 303 redirect to a signed GET URL valid for 60 seconds. Premium downloads require a live lease and signed proof. The revised Java library follows one validated R2 redirect with a fresh GET. Its URL is a bearer credential valid for at most 30 seconds, capped by remaining lease lifetime. A copy can still work until its expiry after revocation. Never log the query string or use a public bucket URL. This setup targets the standard R2 account endpoint.
+For premium content, use a private Cloudflare R2 bucket with public access disabled. Use object-read-only S3 credentials scoped to that bucket. Set all four R2 variables, then redeploy. Upload `premium.zip` at the bucket root. See the [Java release guide](../client/README.md).
+
+Premium downloads require a live lease and signed proof. The revised Java library follows one validated R2 redirect with a fresh GET. Its URL is a bearer credential valid for at most 30 seconds, capped by remaining lease lifetime. A copy can still work until its expiry after revocation. Never log the query string or use a public bucket URL. This setup targets the standard R2 account endpoint.
 
 ## Before launch
 

@@ -8,12 +8,17 @@
       "includeFiles": "server/**"
     }
   },
+  "redirects": [
+    { "source": "/home", "destination": "/", "permanent": true },
+    { "source": "/features", "destination": "/#features", "permanent": true },
+    { "source": "/pricing", "destination": "/#pricing", "permanent": true },
+    { "source": "/faq", "destination": "/#faq", "permanent": true },
+    { "source": "/community", "destination": "/#community", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/account", "destination": "/account.html" },
     { "source": "/api/account/:name", "destination": "/api/gateway?route=/api/account/:name" },
-    { "source": "/api/client/:name", "destination": "/api/gateway?route=/api/client/:name" },
-    { "source": "/manifest", "destination": "/api/gateway?route=/manifest" },
-    { "source": "/client.jar", "destination": "/api/gateway?route=/client.jar" }
+    { "source": "/api/client/:name", "destination": "/api/gateway?route=/api/client/:name" }
   ],
   "headers": [
     {

@@ -1,7 +1,12 @@
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
 const discordInvite='https://discord.gg/K3Z9QDzE2d'
 const discordIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20 5a18 18 0 0 0-4.6-1.5l-.6 1.2a18 18 0 0 0-5.6 0l-.6-1.2A18 18 0 0 0 4 5C1.7 8.6.7 12.8 1 17.2a18 18 0 0 0 5.7 2.9l1.2-2-2-1.1.5-.4a13 13 0 0 0 11.2 0l.5.4-2 1.1 1.2 2a18 18 0 0 0 5.7-2.9C23.3 12.8 22.3 8.6 20 5ZM10 12.4a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Zm7.6 0a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Z"/></svg>'
-let ru=false,currency='USD'
+const readStore=key=>{try{return localStorage.getItem(key)}catch{return null}}
+const writeStore=(key,value)=>{try{localStorage.setItem(key,value)}catch{}}
+const savedLanguage=readStore('lang')||(()=>{try{return sessionStorage.getItem('lang')}catch{return null}})()
+const initialLanguage=savedLanguage==='ru'||savedLanguage==='en'
+ ?savedLanguage:((navigator.language||'en').toLowerCase().startsWith('ru')?'ru':'en')
+let ru=false,currency=readStore('currency')==='RUB'?'RUB':'USD'
 const tr=(en,other)=>ru?other:en
 const faq=[
 ['What is Aethra Client?','Aethra is a Fabric client for Minecraft Java Edition that lets you customize the HUD, visuals and camera.','Что такое Aethra Client?','Это клиент на Fabric для Minecraft Java Edition с настройками интерфейса, графики и камеры.'],
@@ -19,9 +24,10 @@ function questions(){
   })
   return
  }
- for(const item of faq){
+ for(const [i,item] of faq.entries()){
  const el=document.createElement('div')
- el.innerHTML='<button aria-expanded="false">'+item[ru?2:0]+'<i aria-hidden="true">+</i></button><div inert><p>'+item[ru?3:1]+'</p></div>'
+ const question='faq-question-'+i,panel='faq-panel-'+i
+ el.innerHTML='<button id="'+question+'" aria-expanded="false" aria-controls="'+panel+'">'+item[ru?2:0]+'<i aria-hidden="true">+</i></button><div id="'+panel+'" role="region" aria-labelledby="'+question+'" inert><p>'+item[ru?3:1]+'</p></div>'
  const btn=el.firstChild
  btn.onclick=()=>{const open=btn.ariaExpanded==='true';btn.ariaExpanded=String(!open);el.lastChild.inert=open}
  $('.questions').append(el)
@@ -35,12 +41,32 @@ function modal(title,message,body=''){
 function plans(){
  const names=tr(['1 Month','3 Months','Lifetime'],['1 месяц','3 месяца','Навсегда'])
  const terms=tr(['30 days','90 days','One-time purchase'],['30 дней','90 дней','Разовая покупка'])
+ const updates=tr(['30 days of updates','90 days of updates','Lifetime updates'],['30 дней обновлений','90 дней обновлений','Обновления навсегда'])
+ const support=tr(['Community support','Priority support','Priority support'],['Поддержка в сообществе','Приоритетная поддержка','Приоритетная поддержка'])
+ const access=tr('Full client access','Полный доступ к клиенту')
+ const modules=tr('All visual modules','Все визуальные модули')
+ const included=tr('Included','Включено')
+ const amounts=currency==='USD'?[9.99,19.99,29.99].map(v=>'$'+v):[899,1799,2699].map(v=>v+' ₽')
  const icons=['M4 5h16v16H4zM4 10h16M8 3v4m8-4v4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M2 6l5 5 5-8 5 8 5-5-3 12H5zM6 21h12']
  all('.currency button').forEach(b=>b.ariaPressed=String(b.textContent===currency))
+ const compare=$('.plan-compare')
+ if(compare)compare.innerHTML=`
+ <table>
+  <caption>${tr('Compare plans','Сравнение тарифов')}<span class="compare-hint">${tr('Swipe to compare','Проведите, чтобы сравнить')}</span></caption>
+  <thead><tr><th scope="col">${tr('Feature','Функция')}</th>${names.map((name,i)=>`<th scope="col">${name}${i===2?`<span class="compare-badge">${tr('Best value','Выгоднее всего')}</span>`:''}</th>`).join('')}</tr></thead>
+  <tbody>
+   <tr><th scope="row">${tr('Client access','Доступ к клиенту')}</th><td>${included}</td><td>${included}</td><td>${included}</td></tr>
+   <tr><th scope="row">${tr('Visual modules','Визуальные модули')}</th><td>${included}</td><td>${included}</td><td>${included}</td></tr>
+   <tr><th scope="row">${tr('Updates','Обновления')}</th>${updates.map(v=>`<td>${v}</td>`).join('')}</tr>
+   <tr><th scope="row">${tr('Support','Поддержка')}</th>${support.map(v=>`<td>${v}</td>`).join('')}</tr>
+   <tr><th scope="row">${tr('Price','Цена')}</th>${amounts.map(v=>`<td>${v}</td>`).join('')}</tr>
+  </tbody>
+ </table>`
  names.forEach((name,i)=>{
- const amount=currency==='USD'?'$'+[9.99,19.99,29.99][i]:[899,1799,2699][i]+' ₽'
+ const amount=amounts[i]
  const card=$('.plans').children[i]||document.createElement('article')
  const planIcon=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`
+ const perks=[access,modules,updates[i],support[i]]
  card.innerHTML=`
  <div class="plan-cover">
   <h3>${name}</h3>
@@ -49,11 +75,9 @@ function plans(){
  <div class="plan-details">
   <div class="plan-charge"><strong>${amount}</strong><small>${terms[i]}</small></div>
   <ul class="plan-perks">
-   <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${tr('Full client access','Полный доступ к клиенту')}</li>
-   <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${tr('All visual modules','Все визуальные модули')}</li>
-   <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${tr('Updates included','Обновления включены')}</li>
+   ${perks.map(perk=>`<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${perk}</li>`).join('')}
   </ul>
-  <button class="btn ${i===1?'primary':''}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</button>
+  <button class="btn ${i===2?'primary':''}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</button>
  </div>`
  card.querySelector('button').onclick=()=>{
  const box=$('dialog')
@@ -79,9 +103,9 @@ function plans(){
  if(!card.parentNode)$('.plans').append(card)
  })
 }
-all('.currency button').forEach(b=>b.onclick=()=>{currency=b.textContent;plans()})
+all('.currency button').forEach(b=>b.onclick=()=>{currency=b.textContent;writeStore('currency',currency);plans()})
 $('a[href="#privacy"]').onclick=e=>{
- e.preventDefault();modal(e.target.textContent,tr('The language is saved for this tab. The currency resets on reload. This preview uses no analytics or payment forms. The host may log IP addresses and file requests. This notice covers only the website preview.','Язык сохраняется в текущей вкладке. Валюта сбрасывается при перезагрузке. Сайт не использует аналитику или формы оплаты. Хостинг может регистрировать IP-адреса и запросы файлов. Политика относится только к предварительной версии сайта.'))
+ e.preventDefault();modal(e.target.textContent,tr('Language and currency choices are saved in this browser. This preview uses no analytics or payment forms. The host may log IP addresses and file requests. This notice covers only the website preview.','Выбор языка и валюты сохраняется в этом браузере. Сайт не использует аналитику или формы оплаты. Хостинг может регистрировать IP-адреса и запросы файлов. Политика относится только к предварительной версии сайта.'))
 }
 $('a[href="#terms"]').onclick=e=>{
  e.preventDefault();modal(e.target.textContent,tr('Listed prices are indicative; confirm the final price and payment method in a Discord ticket. This website does not take payments or grant a client license. Follow Minecraft’s terms and each server’s rules on modifications.','Указанные цены ориентировочные; уточняйте итоговую цену и способ оплаты в тикете Discord. Сайт не принимает платежи и не выдает лицензии. Соблюдайте условия Minecraft и правила серверов.'))
@@ -109,7 +133,7 @@ function language(lang){
  all('#languages button').forEach(el=>el.ariaPressed=String(el.lang===lang))
  originals.forEach(([el,en])=>el.innerHTML=tr(en,el.dataset.ru))
  questions();plans();menu(false)
- try{sessionStorage.setItem('lang',lang)}catch{}
+ writeStore('lang',lang)
  const shift=anchor?anchor.getBoundingClientRect().top-before:0
  scrollTo({top:bottom?document.documentElement.scrollHeight:top+shift,behavior:'instant'})
  resize()
@@ -185,9 +209,7 @@ function animate(ms){
  requestAnimationFrame(animate)
 }
 window.onpointermove=e=>{mx=e.clientX/w-.5;my=e.clientY/h-.5}
-let initial='en'
-try{initial=sessionStorage.getItem('lang')||'en'}catch{}
-language(initial)
+language(initialLanguage)
 document.fonts.ready.then(resize)
 window.onresize=resize
 window.onscroll=track

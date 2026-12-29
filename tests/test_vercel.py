@@ -31,11 +31,18 @@ class VercelTest(unittest.TestCase):
                 "account.html", "account.js", "account.css", "site.js", "effects.css",
                 "index.html", "inter.ttf", "OFL.txt", "mark.svg", "uk.svg",
                 "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
+                "404.html", "404.css",
             })
             self.assertIn('href="/account"', (out/"index.html").read_text())
             config = json.loads(Path("vercel.json").read_text())
             headers = {h["key"]:h["value"] for h in config["headers"][0]["headers"]}
             self.assertEqual(headers["Content-Security-Policy"], HEADERS["Content-Security-Policy"])
+            rewrites = {r["source"] for r in config["rewrites"]}
+            self.assertFalse({"/manifest", "/client.jar"} & rewrites)
+            redirects = {r["source"]:r["destination"] for r in config["redirects"]}
+            self.assertEqual(redirects["/pricing"], "/#pricing")
+            self.assertEqual(redirects["/features"], "/#features")
+            self.assertIn("404", (out/"404.html").read_text())
             (out/"unwanted").touch()
             with self.assertRaises(RuntimeError):
                 build(out)
@@ -60,6 +67,21 @@ class VercelTest(unittest.TestCase):
                 self.assertEqual(client.post("/api/account/me", json={}, headers=FORWARDED).status_code, 403)
                 self.assertEqual(client.get("/api/gateway?route=/premium.zip", headers=WEB).status_code, 404)
                 self.assertEqual(client.get("/server/schema.sql", headers=WEB).status_code, 404)
+
+    def test_release_downloads_not_exposed_on_vercel(self):
+        class Storage:
+            def download(self, *args):
+                raise AssertionError("release storage must not be used on Vercel")
+
+        with tempfile.TemporaryDirectory() as folder:
+            settings = Settings(Path(folder)/"db", ORIGIN, Keys(os.urandom(32), os.urandom(32)), 1, "owner")
+            app = create_app(settings, random_id(), vercel=True, storage=Storage())
+            with patch.object(gateway, "runtime", return_value=app), TestClient(
+                    gateway.app, base_url="http://aethra.example") as client:
+                for path in ("/manifest", "/client.jar",
+                             "/api/gateway?route=/manifest", "/api/gateway?route=/client.jar"):
+                    response = client.get(path, headers=WEB, follow_redirects=False)
+                    self.assertEqual(response.status_code, 404, path)
 
     def test_environment_fails_closed(self):
         self.addCleanup(gateway.runtime.cache_clear)
