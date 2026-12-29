@@ -271,34 +271,6 @@ html[lang=ru] .language .btn:before,#languages button[lang=ru]:before{background
 .plan-details svg{width:19px;flex:none}
 .plan-details .btn:hover{transform:none}
 .plan-details .btn:hover svg{transform:none}
-.plan-compare{
- margin-top:28px;overflow-x:auto;border:1px solid #90bbf42e;border-radius:18px;
- background:#081326cc;box-shadow:inset 0 1px #ffffff0d;
- scrollbar-width:thin;scrollbar-color:#2b5f96 transparent;
-}
-.plan-compare table{width:100%;min-width:640px;border-collapse:collapse;text-align:left;font-size:13px}
-.plan-compare caption{
- padding:18px 20px 6px;text-align:left;font-size:11px;font-weight:700;
- letter-spacing:.13em;text-transform:uppercase;color:#54bcff;
-}
-.compare-hint{
- display:none;margin-left:9px;color:#7f93ad;font-size:10px;font-weight:500;
- letter-spacing:.02em;text-transform:none;
-}
-.plan-compare th,.plan-compare td{padding:13px 20px;border-top:1px solid #ffffff0d}
-.plan-compare thead th{color:#dce9f8;font-size:13px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
-.plan-compare thead th:first-child{width:32%}
-.plan-compare tbody th{font-weight:520;color:#a9bdd6}
-.plan-compare tbody td{color:#d6e5f6;white-space:nowrap}
-.plan-compare tbody tr:last-child th,.plan-compare tbody tr:last-child td{color:#fff;font-weight:650}
-.plan-compare thead th:first-child,.plan-compare tbody th{
- position:sticky;left:0;z-index:1;background:#081326;
-}
-.plan-compare thead th:first-child{z-index:2}
-.compare-badge{
- display:block;margin-top:5px;color:#9ed2ff;font-size:10px;font-weight:700;
- letter-spacing:.08em;text-transform:uppercase;
-}
 .pricing-payment{margin:19px 0 0;font-size:13px}
 #pricing :focus-visible{outline:2px solid #76d6ff;outline-offset:2px}
 @media(max-width:830px){
@@ -312,7 +284,6 @@ html[lang=ru] .language .btn:before,#languages button[lang=ru]:before{background
  .plans article{min-height:0}
  .plan-cover{padding:22px 20px 16px}
  .plan-details{padding:20px 20px 22px}
- .compare-hint{display:inline}
 }
 
 /* FAQ */

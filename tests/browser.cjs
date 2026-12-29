@@ -38,8 +38,7 @@ async function test() {
     assert.equal(await page.locator('#pricing img').count(), 0)
     assert.equal(await page.locator('#home .actions .btn').count(), 2)
     assert.equal(await page.locator('#home .actions a[href="#features"]').innerText(), 'See features')
-    assert.equal(await page.locator('.plan-compare tbody tr').count(), 5)
-    assert.equal(await page.locator('.plan-compare .compare-badge').innerText(), 'BEST VALUE')
+    assert.equal(await page.locator('.plan-compare').count(), 0)
     assert(await page.locator('.plans article').last().locator('button').evaluate(b => b.classList.contains('primary')))
     assert(!(await page.locator('.plans article').nth(1).locator('button').evaluate(b => b.classList.contains('primary'))))
     assert.deepEqual(await page.locator('.plans article').last().locator('.plan-perks li').allTextContents(),

@@ -45,23 +45,9 @@ function plans(){
  const support=tr(['Community support','Priority support','Priority support'],['Поддержка в сообществе','Приоритетная поддержка','Приоритетная поддержка'])
  const access=tr('Full client access','Полный доступ к клиенту')
  const modules=tr('All visual modules','Все визуальные модули')
- const included=tr('Included','Включено')
  const amounts=currency==='USD'?[9.99,19.99,29.99].map(v=>'$'+v):[899,1799,2699].map(v=>v+' ₽')
  const icons=['M4 5h16v16H4zM4 10h16M8 3v4m8-4v4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M2 6l5 5 5-8 5 8 5-5-3 12H5zM6 21h12']
  all('.currency button').forEach(b=>b.ariaPressed=String(b.textContent===currency))
- const compare=$('.plan-compare')
- if(compare)compare.innerHTML=`
- <table>
-  <caption>${tr('Compare plans','Сравнение тарифов')}<span class="compare-hint">${tr('Swipe to compare','Проведите, чтобы сравнить')}</span></caption>
-  <thead><tr><th scope="col">${tr('Feature','Функция')}</th>${names.map((name,i)=>`<th scope="col">${name}${i===2?`<span class="compare-badge">${tr('Best value','Выгоднее всего')}</span>`:''}</th>`).join('')}</tr></thead>
-  <tbody>
-   <tr><th scope="row">${tr('Client access','Доступ к клиенту')}</th><td>${included}</td><td>${included}</td><td>${included}</td></tr>
-   <tr><th scope="row">${tr('Visual modules','Визуальные модули')}</th><td>${included}</td><td>${included}</td><td>${included}</td></tr>
-   <tr><th scope="row">${tr('Updates','Обновления')}</th>${updates.map(v=>`<td>${v}</td>`).join('')}</tr>
-   <tr><th scope="row">${tr('Support','Поддержка')}</th>${support.map(v=>`<td>${v}</td>`).join('')}</tr>
-   <tr><th scope="row">${tr('Price','Цена')}</th>${amounts.map(v=>`<td>${v}</td>`).join('')}</tr>
-  </tbody>
- </table>`
  names.forEach((name,i)=>{
  const amount=amounts[i]
  const card=$('.plans').children[i]||document.createElement('article')
