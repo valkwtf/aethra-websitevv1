@@ -26,8 +26,6 @@ function auth(form = 'login', heading = 'Owner sign in') {
     el(id).reset()
     el(id).hidden = form !== id
   }
-  outputReveal?.()
-  outputReveal = null
   el('inventory').replaceChildren()
   el('term').textContent = ''
   el('query').hidden = true
@@ -70,7 +68,7 @@ function action(fn) {
     const form = event.currentTarget
     const values = form instanceof HTMLFormElement ? Object.fromEntries(new FormData(form)) : {}
     const button = event.submitter || form
-    const submitting = dialog.contains(form) && form !== el('copy') && form !== el('copyId')
+    const submitting = dialog.contains(form)
     if (submitting) el('dismiss').disabled = true
     const managing = el('manage').contains(form) && submitting
     if (managing) el('manage').inert = true
@@ -102,63 +100,89 @@ dialog.oncancel = event => {
   if (el('dismiss').disabled) event.preventDefault()
 }
 
-let outputReveal
-
 function keyReveal(parent, value, label) {
-  const control = add(parent, 'div', '')
-  control.className = 'key-reveal'
-  const icon = add(control, 'span', '⚿')
-  icon.setAttribute('aria-hidden', 'true')
-  const display = add(control, 'span', '')
-  display.className = 'key-value'
-  const reveal = add(control, 'button', 'Show')
-  reveal.type = 'button'
-  reveal.className = 'quiet'
-  reveal.setAttribute('aria-label', 'Reveal ' + label)
-  reveal.setAttribute('aria-pressed', 'false')
-  const copy = add(control, 'button', 'Copy')
-  copy.type = 'button'
-  copy.className = 'quiet'
-  copy.setAttribute('aria-label', 'Copy ' + label)
-  let timer
-  const mask = () => {
+  const control = el('keyField').content.firstElementChild.cloneNode(true)
+  const display = control.querySelector('.key-value')
+  const reveal = control.querySelector('.toggle')
+  const copy = control.querySelector('.copy')
+  control.setAttribute('aria-label', label)
+  parent.append(control)
+  let timer, feedback
+
+  function describe(button, text) {
+    button.title = text
+    button.setAttribute('aria-label', text)
+  }
+
+  function mask() {
     clearTimeout(timer)
     display.textContent = value.length > 8 ? value.slice(0, 3) + '••••••••' + value.slice(-4) : '••••'
-    display.classList.remove('revealed')
-    reveal.textContent = 'Show'
-    reveal.setAttribute('aria-label', 'Reveal ' + label)
+    control.classList.remove('revealed')
+    describe(reveal, 'Reveal ' + label)
     reveal.setAttribute('aria-pressed', 'false')
   }
+
   mask()
   reveal.onclick = () => {
-    if (reveal.getAttribute('aria-pressed') === 'true') return mask()
-    display.textContent = value
-    display.classList.add('revealed')
-    reveal.textContent = 'Hide'
-    reveal.setAttribute('aria-label', 'Hide ' + label)
+    if (control.classList.contains('revealed')) return mask()
+    control.classList.add('revealed')
+    describe(reveal, 'Hide ' + label)
     reveal.setAttribute('aria-pressed', 'true')
+    display.replaceChildren()
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      display.textContent = value
+    } else {
+      for (const [index, char] of [...value].entries()) {
+        add(display, 'span', char).animate(
+          [{opacity:0, color:'#50caff'}, {opacity:1, color:'#e5f4ff'}],
+          {duration:180, delay:index * 280 / value.length, fill:'backwards'}
+        )
+      }
+    }
     timer = setTimeout(mask, 5000)
   }
+
+  describe(copy, 'Copy ' + label)
   copy.onclick = async () => {
+    const inDialog = dialog.contains(control)
+    if (inDialog) el('dialogError').textContent = ''
     try {
       await navigator.clipboard.writeText(value)
-      copy.textContent = 'Copied'
-      setTimeout(() => { if (copy.isConnected) copy.textContent = 'Copy' }, 2000)
-    } catch { statusText('Could not copy. Reveal and select the value instead.', true) }
+      if (!control.isConnected) return
+      clearTimeout(feedback)
+      copy.classList.add('copied')
+      describe(copy, 'Copied')
+      feedback = setTimeout(() => {
+        copy.classList.remove('copied')
+        describe(copy, 'Copy ' + label)
+      }, 1800)
+    } catch {
+      if (!control.isConnected) return
+      const message = 'Could not copy. Reveal and select the value instead.'
+      if (inDialog) el('dialogError').textContent = message
+      else statusText(message, true)
+    }
   }
-  return () => { clearTimeout(timer); control.remove() }
+
+  if (dialog.contains(control)) {
+    parent.dataset.label = label
+    dialog.addEventListener('close', () => {
+      clearTimeout(timer)
+      clearTimeout(feedback)
+      control.remove()
+    }, {once:true})
+  }
 }
 
-function show(title, hint, value, copyLabel) {
+function show(title, hint, value, label, lid) {
   el('resultHint').textContent = hint
-  outputReveal?.()
-  outputReveal = keyReveal(el('result'), value, copyLabel.slice(5).toLowerCase())
+  keyReveal(el('result'), value, label)
+  el('issuedId').hidden = !lid
+  if (lid) keyReveal(el('issuedId'), lid, 'license ID')
   openDialog('output', title)
   el('result').querySelector('button').focus()
 }
 dialog.onclose = () => {
-  outputReveal?.()
-  outputReveal = null
   el('resultHint').textContent = ''
   el('redeem').reset()
   el('metadata').reset()
@@ -220,20 +244,15 @@ async function manage(item) {
   el('events').replaceChildren()
   showEvents(detail)
   el('suspend').textContent = managed.suspended ? 'Resume license' : 'Pause license'
-  el('manageId').textContent = item.lid
+  keyReveal(el('manageId'), item.lid, 'license ID')
   el('metadata').elements.label.value = detail.label
   el('metadata').elements.notes.value = detail.notes
-  el('copyId').textContent = 'Copy ID'
   el('suspend').hidden = Boolean(item.revoked)
   el('extend').hidden = Boolean(item.revoked) || !item.days
   el('extend').reset()
   openDialog('manage', detail.label || 'License details')
 }
 
-el('copyId').onclick = action(async () => {
-  await navigator.clipboard.writeText(managed.lid)
-  el('copyId').textContent = 'Copied'
-})
 el('older').onclick = action(async () => {
   showEvents(await post('license-details', {lid:managed.lid, before:historyCursor}))
 })
@@ -267,15 +286,15 @@ function renderLicense(item) {
   row.className = 'license'
   row.dataset.lid = lid
   const identity = add(row, 'td', '')
-  const id = add(identity, 'button', label || 'View details')
-  id.className = 'id'
   keyReveal(identity, lid, 'license ID')
+  const meta = add(identity, 'div', '')
+  meta.className = 'license-meta'
+  const id = add(meta, 'button', label || 'View details')
+  id.className = 'id'
   id.title = owner.admin ? 'View license details and history' : 'View license ID'
   if (owner.admin) id.onclick = action(() => manage(item))
-  else id.onclick = () => show('License ID', labels[state], lid, 'Copy ID')
-  if (label || issued_at) {
-    if (issued_at) add(identity, 'small', 'Issued ' + date(issued_at))
-  }
+  else id.onclick = () => show('License ID', labels[state], lid, 'license ID')
+  if (issued_at) add(meta, 'small', 'Issued ' + date(issued_at))
   add(row, 'td', days ? days + ' days' : 'Lifetime')
   const badge = add(add(row, 'td', ''), 'span', labels[state])
   badge.dataset.status = state
@@ -290,7 +309,7 @@ function renderLicense(item) {
     const pair = add(actions, 'button', paired ? 'Reconnect' : 'Pair device')
     pair.onclick = action(async () => {
       const {code} = await post('pair', {lid})
-      show('Pairing code', 'Enter this code in your client within five minutes.', code, 'Copy code')
+      show('Pairing code', 'Enter this code in your client within five minutes.', code, 'pairing code')
     })
   }
   if (paired && uid === owner.uid && state !== 'revoked' && (owner.admin || usable)) {
@@ -462,7 +481,7 @@ el('issue').onsubmit = action(async data => {
   if (count === 1) {
     const result = await post('issue', {days})
     lid = result.lid
-    show('License generated', 'Save this key now. It is shown only once. License ID ' + lid, result.key, 'Copy key')
+    show('License generated', 'Copy the license key before closing. You can only see it here.', result.key, 'license key', lid)
   } else {
     const {licenses} = await post('bulk-issue', {days, count})
     const rows = ['license_id,license_key,days', ...licenses.map(item => [item.lid, item.key, days].join(','))]

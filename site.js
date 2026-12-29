@@ -39,21 +39,35 @@ function plans(){
  names.forEach((name,i)=>{
  const amount=currency==='USD'?'$'+[9.99,19.99,29.99][i]:[899,1799,2699][i]+' ₽'
  const card=all('article')[i]||document.createElement('article')
- card.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg><b>'+name+'</b><strong>'+amount+'</strong><small>'+terms[i]+'</small><ul><li>'+tr('Full client access','Полный доступ')+'</li><li>'+tr('All visual modules','Все визуальные модули')+'</li><li>'+tr('Client updates','Обновления клиента')+'</li></ul><button class="btn '+(i===1?'primary':'')+'">'+tr('Buy via Discord','Купить через Discord')+' →</button>'
+ const planIcon=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[i]}"/></svg>`
+ card.innerHTML=`
+ ${planIcon}<b>${name}</b><strong>${amount}</strong><small>${terms[i]}</small>
+ <ul>
+  <li>${tr('Full client access','Полный доступ')}</li>
+  <li>${tr('All visual modules','Все визуальные модули')}</li>
+  <li>${tr('Client updates','Обновления клиента')}</li>
+ </ul>
+ <button class="btn ${i===1?'primary':''}">${tr('Buy via Discord','Купить через Discord')}
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+ </button>`
  card.querySelector('button').onclick=()=>{
  const box=$('dialog')
  box.classList.add('order')
  box.addEventListener('close',()=>box.classList.remove('order'),{once:true})
  $('#content').innerHTML=`
- <div class="tag">${tr('Purchase request','Заявка на покупку')}</div>
- <h2 id="modal-title">${tr('How to buy','Как купить')}</h2>
- <div class="product"><i class="logo"></i><div><b>Aethra Client</b><small>Minecraft Java · 1.21.11</small></div></div>
- <div class="line"><span>${tr('Plan','Тариф')}</span><b>${name}</b></div>
- <div class="line"><span>${i===2?tr('Billing','Оплата'):tr('Access','Доступ')}</span><b>${terms[i]}</b></div>
- <div class="total">${tr('Listed price','Цена на сайте')}<b><small>${currency}</small> ${amount}</b></div>
- <div class="notice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-9v.1"/></svg>${tr('Join our Discord server and open a ticket to buy. Confirm the price and payment method in your ticket; this website does not take payments.','Вступите в наш Discord-сервер и создайте тикет для покупки. Уточните цену и способ оплаты в тикете; сайт не принимает платежи.')}</div>
- <a class="btn primary" href="${discordInvite}" target="_blank" rel="noopener noreferrer">${tr('Join Discord & open a ticket','Вступить в Discord и создать тикет')} ↗</a>
- <form method="dialog"><button class="btn">${tr('Back to plans','Вернуться к тарифам')}</button></form>`
+ <div class="order-brand"><i class="logo"></i>Aethra Client</div>
+ <h2 id="modal-title">${tr('Buy via','Покупка в')} <em>Discord</em></h2>
+ <div class="order-plan">
+  ${planIcon}
+  <div><b>${name}</b><small>${terms[i]}</small></div>
+  <div class="order-price"><b>${amount}</b><small>${currency}</small></div>
+ </div>
+ <p>${tr('Join our Discord server and <strong>open a ticket to buy</strong>. Share your plan and confirm the price and payment method in the ticket.','Вступите в наш Discord и <strong>создайте тикет</strong>. Укажите тариф и уточните цену и способ оплаты в тикете.')}</p>
+ <a class="btn primary" href="${discordInvite}" target="_blank" rel="noopener noreferrer">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path fill-rule="evenodd" d="M20 5a18 18 0 0 0-4.6-1.5l-.6 1.2a18 18 0 0 0-5.6 0l-.6-1.2A18 18 0 0 0 4 5C1.7 8.6.7 12.8 1 17.2a18 18 0 0 0 5.7 2.9l1.2-2-2-1.1.5-.4a13 13 0 0 0 11.2 0l.5.4-2 1.1 1.2 2a18 18 0 0 0 5.7-2.9C23.3 12.8 22.3 8.6 20 5ZM10 12.4a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Zm7.6 0a1.8 2.1 0 1 1-3.6 0 1.8 2.1 0 1 1 3.6 0Z"/></svg>
+  ${tr('Join Discord','Вступить в Discord')}
+ </a>
+ <form method="dialog"><button class="back-plans">${tr('Back to plans','Вернуться к тарифам')}</button></form>`
  $('.close').ariaLabel=tr('Close','Закрыть')
  box.showModal()
  }

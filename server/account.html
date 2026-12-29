@@ -117,6 +117,28 @@
     </div>
     <p role="status" id="status"></p>
   </main>
+  <template id="keyField">
+    <div class="key-reveal" role="group">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M10 14a6 6 0 1 0-1.2-5.2L2 15.6V21h4v-3h3v-3z"/>
+        <circle cx="16" cy="8" r="1"/>
+      </svg>
+      <span class="key-value"></span>
+      <button type="button" class="toggle">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path class="slash" d="M3 3l18 18"/>
+        </svg>
+      </button>
+      <button type="button" class="copy">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <g><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></g>
+          <path class="check" d="m5 12 4 4L19 6"/>
+        </svg>
+      </button>
+    </div>
+  </template>
   <dialog aria-labelledby="resultTitle">
     <h2 id="resultTitle"></h2>
     <form method="post" id="issue" hidden>
@@ -133,16 +155,14 @@
     <div id="output" hidden>
       <p id="resultHint"></p>
       <div id="result"></div>
+      <div id="issuedId" hidden></div>
     </div>
     <div id="batch" hidden>
       <p id="batchHint"></p>
       <a class="button" id="downloadKeys" download="aethra-licenses.csv">Download CSV</a>
     </div>
     <div id="manage" hidden>
-      <div class="detail-id">
-        <code id="manageId"></code>
-        <button class="quiet" type="button" id="copyId">Copy ID</button>
-      </div>
+      <div id="manageId"></div>
       <form id="metadata" method="post">
         <label>Label<input name="label" maxlength="80" placeholder="Order number or customer handle"></label>
         <label>Notes<textarea name="notes" maxlength="1000" rows="3"></textarea></label>
