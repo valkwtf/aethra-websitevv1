@@ -44,9 +44,15 @@ function plans(){
  card.innerHTML=`
  <div class="plan-cover">
   <h3>${name}</h3>
+  <span class="plan-index" aria-hidden="true">0${i+1}</span>
  </div>
  <div class="plan-details">
   <div class="plan-charge"><strong>${amount}</strong><small>${terms[i]}</small></div>
+  <ul class="plan-perks">
+   <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${tr('Full client access','Полный доступ к клиенту')}</li>
+   <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${tr('All visual modules','Все визуальные модули')}</li>
+   <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>${tr('Updates included','Обновления включены')}</li>
+  </ul>
   <button class="btn ${i===1?'primary':''}">${discordIcon}${tr('Buy via Discord','Купить через Discord')}</button>
  </div>`
  card.querySelector('button').onclick=()=>{
