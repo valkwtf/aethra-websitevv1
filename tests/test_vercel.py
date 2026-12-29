@@ -32,6 +32,7 @@ class VercelTest(unittest.TestCase):
                 "index.html", "inter.ttf", "inter.woff2", "OFL.txt", "mark.svg", "uk.svg",
                 "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
                 "og.png", "robots.txt", "sitemap.xml", "404.html", "404.css",
+                "legal.html", "legal-ru.html", "legal.css",
             })
             html = (out/"index.html").read_text()
             self.assertIn('href="/account"', html)

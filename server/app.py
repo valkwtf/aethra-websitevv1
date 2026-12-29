@@ -34,7 +34,7 @@ CLIENT = {"challenge": licenses.challenge, "lease": licenses.lease, "premium": l
 ASSETS = {"site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "inter.woff2",
           "account.js", "account.css", "og.png", "robots.txt", "sitemap.xml",
           "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
-          "404.html", "404.css"}
+          "404.html", "404.css", "legal.html", "legal-ru.html", "legal.css"}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
                                "img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; "
