@@ -32,7 +32,8 @@ WEB = {
 CLIENT = {"challenge": licenses.challenge, "lease": licenses.lease, "premium": licenses.premium,
           "activation-challenge": licenses.activation_challenge, "activate": licenses.activate}
 ASSETS = {"site.js", "effects.css", "mark.svg", "uk.svg", "inter.ttf", "account.js", "account.css",
-          "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp"}
+          "peaks.webp", "watchtower.webp", "islands.webp", "aurora.webp",
+          "plan-campfire.webp", "plan-cavern.webp", "plan-keep.webp"}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; "
                                "img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; "
