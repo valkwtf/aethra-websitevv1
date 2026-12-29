@@ -41,6 +41,10 @@ def fixture(td, origin):
                      (uid, random_id(), b"", "!"))
         c.db.execute("INSERT INTO licenses(lid,key_hash,days,uid) VALUES(?,?,0,?)", (lid, random_id(), uid))
         (td/"pair").write_text(lid+"."+c.ticket("pair", lid, {}))
+        activation_key = random_id()
+        c.db.execute("INSERT INTO licenses(lid,key_hash,days) VALUES(?,?,30)",
+                     (random_id(), keys.digest("license", activation_key)))
+        (td/"activation").write_text(activation_key)
     (td/"issuer.der").write_bytes(keys.signer.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo))
     (td/"premium.zip").write_bytes(os.urandom(512))
     return app

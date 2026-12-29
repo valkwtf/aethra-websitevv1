@@ -35,6 +35,26 @@ public class Integration {
                 throw new AssertionError("No online entitlement");
             }
         }
+        URI origin = URI.create(args[1]);
+        PublicKey issuer = key(dir.resolve("issuer.der"));
+        String activation = Files.readString(dir.resolve("activation"));
+        String activated;
+        try (var client = LicenseClient.activate(origin, issuer, 7, activation, restored, "test-device")) {
+            activated = client.licenseId();
+            client.start("");
+            if (!client.active() || !Arrays.equals(client.premium(), Files.readAllBytes(dir.resolve("premium.zip")))) {
+                throw new AssertionError("No entitlement after activation");
+            }
+        }
+        try (var retry = LicenseClient.activate(origin, issuer, 7, activation, restored, "test-device")) {
+            if (!activated.equals(retry.licenseId())) throw new AssertionError("Activation retry changed ID");
+        }
+        var other = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        try (var ignored = LicenseClient.activate(origin, issuer, 7, activation, other, "other-device")) {
+            throw new AssertionError("A second device redeemed the same key");
+        } catch (java.io.IOException expected) {
+            if (!"License service HTTP 409".equals(expected.getMessage())) throw expected;
+        }
         PublicKey releaseKey = key(dir.resolve("release.der"));
         byte[] pin = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(dir.resolve("cert.der")));
         String manifest = Files.readString(dir.resolve("manifest"));
@@ -53,6 +73,6 @@ public class Integration {
             UpdateVerifier.verify(jar, manifest, releaseKey, pin, 6, 6);
             throw new AssertionError("Tampered JAR accepted");
         } catch (SecurityException expected) { }
-        System.out.println("Java pairing, lease, premium access, vault, JAR pin and rollback checks passed");
+        System.out.println("Java activation, pairing, lease, premium access, vault, JAR pin and rollback checks passed");
     }
 }

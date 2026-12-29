@@ -128,15 +128,24 @@ class Context:
         return self.db.execute(sql, args).fetchone()
 
     def audit(self, event, subject="", target="", alert=False):
+        self.audit_batch([(event, subject, target, alert)])
+
+    def audit_batch(self, events):
         last = self.one("SELECT ordinal,tag FROM audit ORDER BY ordinal DESC LIMIT 1")
         ordinal, previous = (last[0]+1, last[1]) if last else (1, "")
-        values = (ordinal, self.now, event, subject, target)
-        tag = audit_tag(self.keys, previous, *values)
-        self.db.execute("INSERT INTO audit VALUES(?,?,?,?,?,?)", (*values, tag))
-        self.events.append((logging.WARNING if alert else logging.INFO, json.dumps({
-            "event": event, "subject": subject, "target": target, "at": self.now,
-            "ordinal": ordinal, "tag": tag, "alert": alert,
-        })))
+        rows, logs = [], []
+        for event, subject, target, alert in events:
+            values = (ordinal, self.now, event, subject, target)
+            tag = audit_tag(self.keys, previous, *values)
+            rows.extend((*values, tag))
+            logs.append((logging.WARNING if alert else logging.INFO, json.dumps({
+                "event": event, "subject": subject, "target": target, "at": self.now,
+                "ordinal": ordinal, "tag": tag, "alert": alert,
+            })))
+            ordinal += 1
+            previous = tag
+        self.db.execute("INSERT INTO audit VALUES " + ",".join(["(?,?,?,?,?,?)"] * len(logs)), rows)
+        self.events.extend(logs)
 
     def limit(self, name, value, maximum, seconds):
         bucket = self.keys.digest("limit", name + "/" + value)

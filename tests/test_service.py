@@ -94,6 +94,95 @@ class ServiceTest(unittest.TestCase):
         sig = self.private.sign(f"premium1.{token}.{nonce}".encode())
         return dict(lid=self.lid, token=token, nonce=nonce, signature=encode(sig))
 
+    def activation_args(self, key, private):
+        lid, nonce = self.api("activation-challenge", key=key).split(".")
+        public = encode(private.public_key().public_bytes_raw())
+        body = f"activate1.{lid}.{public}.{self.hardware}.7.{nonce}"
+        return dict(lid=lid, nonce=nonce, public=public, hardware=self.hardware, build=7,
+                    signature=encode(private.sign(body.encode())))
+
+    def test_license_lifecycle_and_history(self):
+        self.sign_in()
+        self.web("bulk-issue", 403, count=2, days=10)
+        self.web("license-details", 403, lid=random_id())
+        self.enroll()
+        self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
+        self.web("bulk-issue", 400, count=51, days=10)
+        self.web("bulk-issue", 400, count=2, days=36501)
+        first, second = self.web("bulk-issue", count=2, days=10)["licenses"]
+        self.lid = first["lid"]
+        with self.server.transaction({}) as c:
+            stored = c.one("SELECT key_hash,days FROM licenses WHERE lid=?", self.lid)
+            self.assertEqual(stored["key_hash"], self.keys.digest("license", first["key"]))
+            self.assertEqual(stored["days"], 10)
+        rows = self.web("inventory")["licenses"]
+        self.assertEqual([r["lid"] for r in rows], [second["lid"], self.lid])
+        self.assertEqual(rows[0]["issued_at"], self.now)
+        self.web("update-license", lid=self.lid, label="Order %_123", notes="Discord handle\nExtra info")
+        self.assertEqual(self.web("inventory", search="%_123")["counts"]["all"], 1)
+        self.assertEqual(self.web("inventory", search="Discord handle")["counts"]["all"], 1)
+        self.assertEqual(self.web("inventory", search="%")["counts"]["all"], 1)
+        self.assertIsNone(self.web("extend-license", lid=self.lid, days=1)["expires"])
+        pending = self.activation_args(first["key"], self.private)
+        self.web("suspend-license", lid=self.lid, suspended=True)
+        self.api("activate", 403, **pending)
+        self.api("activation-challenge", 403, key=first["key"])
+        self.assertEqual(self.web("inventory", status="suspended")["counts"]["suspended"], 1)
+        self.web("suspend-license", lid=self.lid, suspended=False)
+        self.assertEqual(self.api("activate", **self.activation_args(first["key"], self.private)), self.lid)
+        self.web("redeem", 403, key=first["key"])
+        self.api("activate", 409, **self.activation_args(first["key"], Ed25519PrivateKey.generate()))
+        self.web("revoke", lid=second["lid"])
+        self.api("activation-challenge", 403, key=second["key"])
+        self.start()
+        self.assertEqual(self.api("activate", **self.activation_args(first["key"], self.private)), self.lid)
+        token = self.api("lease", **self.lease_args())
+        self.now += 30
+        self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
+        upcoming = self.web("inventory", status="upcoming")["licenses"]
+        self.assertEqual([(r["lid"], r["expires"]) for r in upcoming], [(self.lid, self.now-30+11*86400)])
+        old_premium = self.premium_args(token)
+        self.web("suspend-license", lid=self.lid, suspended=True)
+        self.api("challenge", 403, lid=self.lid)
+        self.web("suspend-license", lid=self.lid, suspended=False)
+        self.api("premium", 403, **old_premium)
+        self.api("premium", 403, **self.premium_args(token))
+        self.api("lease", **self.lease_args())
+        self.assertEqual(self.web("extend-license", lid=self.lid, days=30)["expires"], self.now-30+41*86400)
+        self.assertEqual(self.web("inventory", status="upcoming")["licenses"], [])
+        result = self.web("license-details", lid=self.lid)
+        self.assertEqual((result["label"], result["notes"]), ("Order %_123", "Discord handle\nExtra info"))
+        self.assertEqual([e["event"] for e in result["events"]], [
+            "license_extended", "license_resumed", "license_suspended", "device_paired", "license_redeemed",
+            "license_resumed", "license_suspended", "license_extended", "license_updated", "license_issued",
+        ])
+        with self.server.transaction({}) as c:
+            verify_audit(c.db, self.keys)
+
+    def test_batch_page_order_and_history_cursor(self):
+        self.sign_in()
+        self.enroll()
+        self.web("mfa", ticket=self.login()["ticket"], code=self.otp.generate(self.now).decode())
+        self.web("bulk-issue", 400, count=1, days=0)
+        batch = self.web("bulk-issue", count=50, days=0)["licenses"]
+        self.assertEqual(len({item["key"] for item in batch}), 50)
+        self.assertEqual(self.web("inventory")["pages"], 10)
+        self.assertEqual(self.web("inventory")["counts"]["all"], 50)
+        self.assertEqual(self.web("inventory", after=batch[0]["lid"])["licenses"], [])
+        self.assertEqual(self.web("inventory", focus=batch[-1]["lid"])["licenses"][0]["lid"], batch[-1]["lid"])
+        lid = batch[0]["lid"]
+        for number in range(21):
+            self.web("update-license", lid=lid, label="Customer "+str(number), notes="")
+        details = self.web("license-details", lid=lid)
+        self.assertEqual(len(details["events"]), 20)
+        self.assertIsNotNone(details["next"])
+        older = self.web("license-details", lid=lid, before=details["next"])
+        self.assertEqual(len(older["events"]), 2)
+        self.assertIsNone(older["next"])
+        self.assertGreater(details["events"][-1]["ordinal"], older["events"][0]["ordinal"])
+        with self.server.transaction({}) as c:
+            verify_audit(c.db, self.keys)
+
     def test_device_lease_and_online_content(self):
         self.setup_license()
         self.api("lease", 403, **self.lease_args())

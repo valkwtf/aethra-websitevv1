@@ -7,6 +7,7 @@ let currentPage = 1
 let filter = 'all'
 let prefix = ''
 let statusTimer
+let managed, historyCursor
 const statusText = (message = '', error = false) => {
   clearTimeout(statusTimer)
   el('status').textContent = message
@@ -67,8 +68,10 @@ function action(fn) {
     const form = event.currentTarget
     const values = form instanceof HTMLFormElement ? Object.fromEntries(new FormData(form)) : {}
     const button = event.submitter || form
-    const submitting = form === el('issue') || form === el('redeem')
+    const submitting = dialog.contains(form) && form !== el('copy') && form !== el('copyId')
     if (submitting) el('dismiss').disabled = true
+    const managing = el('manage').contains(form) && submitting
+    if (managing) el('manage').inert = true
     button.disabled = true
     el('dialogError').textContent = ''
     statusText()
@@ -78,6 +81,7 @@ function action(fn) {
       else statusText(error.message, true)
     } finally {
       if (submitting) el('dismiss').disabled = false
+      if (managing) el('manage').inert = false
       button.disabled = false
     }
   }
@@ -86,8 +90,9 @@ function action(fn) {
 function openDialog(section, title) {
   el('resultTitle').textContent = title
   el('dialogError').textContent = ''
-  for (const id of ['issue', 'redeem', 'output']) el(id).hidden = section !== id
-  el('dismiss').textContent = section === 'output' ? 'Done' : 'Cancel'
+  el('dialogNotice').textContent = ''
+  for (const id of ['issue', 'redeem', 'output', 'batch', 'manage']) el(id).hidden = section !== id
+  el('dismiss').textContent = ['issue', 'redeem'].includes(section) ? 'Cancel' : 'Done'
   el('dismiss').disabled = false
   if (!dialog.open) dialog.showModal()
 }
@@ -105,6 +110,14 @@ function show(title, hint, value, copyLabel) {
 dialog.onclose = () => {
   el('result').textContent = el('resultHint').textContent = ''
   el('redeem').reset()
+  el('metadata').reset()
+  el('events').replaceChildren()
+  const download = el('downloadKeys')
+  if (download.hasAttribute('href')) {
+    URL.revokeObjectURL(download.href)
+    download.removeAttribute('href')
+  }
+  managed = null
 }
 el('copy').onclick = action(async () => {
   await navigator.clipboard.writeText(el('result').textContent)
@@ -118,21 +131,108 @@ function add(parent, tag, text) {
   return node
 }
 
-const labels = {all:'All licenses', unused:'Unused', redeemed:'Redeemed', expired:'Expired', revoked:'Revoked'}
+const labels = {
+  all:'All licenses', unused:'Unused', redeemed:'Redeemed', expired:'Expired', revoked:'Revoked',
+  suspended:'Paused', upcoming:'Expiring soon'
+}
+const eventLabels = {
+  license_issued:'Generated', license_redeemed:'Redeemed', pair_requested:'Pairing code issued',
+  device_paired:'Device paired', device_reset:'HWID reset', admin_device_reset:'HWID reset by owner',
+  license_revoked:'Revoked', license_updated:'Label or notes updated', license_suspended:'Paused',
+  license_resumed:'Resumed', license_extended:'Extended'
+}
+const date = (epoch, options = {dateStyle:'medium'}) => new Date(epoch * 1000).toLocaleString(undefined, options)
+
+function showEvents(result) {
+  for (const event of result.events) {
+    const item = add(el('events'), 'li', '')
+    add(item, 'span', eventLabels[event.event])
+    add(item, 'time', date(event.at, {dateStyle:'medium', timeStyle:'short'})).dateTime =
+      new Date(event.at * 1000).toISOString()
+  }
+  if (!el('events').childElementCount) add(el('events'), 'li', 'No recorded activity.')
+  historyCursor = result.next
+  el('older').hidden = !historyCursor
+}
+
+async function refreshDetails() {
+  const result = await post('license-details', {lid:managed.lid})
+  el('events').replaceChildren()
+  showEvents(result)
+  el('suspend').textContent = managed.suspended ? 'Resume license' : 'Pause license'
+  return result
+}
+
+async function manage(item) {
+  el('licenses').inert = true
+  let detail
+  try {
+    detail = await post('license-details', {lid:item.lid})
+  } finally { el('licenses').inert = false }
+  managed = {...item}
+  el('events').replaceChildren()
+  showEvents(detail)
+  el('suspend').textContent = managed.suspended ? 'Resume license' : 'Pause license'
+  el('manageId').textContent = item.lid
+  el('metadata').elements.label.value = detail.label
+  el('metadata').elements.notes.value = detail.notes
+  el('copyId').textContent = 'Copy ID'
+  el('suspend').hidden = Boolean(item.revoked)
+  el('extend').hidden = Boolean(item.revoked) || !item.days
+  el('extend').reset()
+  openDialog('manage', detail.label || 'License details')
+}
+
+el('copyId').onclick = action(async () => {
+  await navigator.clipboard.writeText(managed.lid)
+  el('copyId').textContent = 'Copied'
+})
+el('older').onclick = action(async () => {
+  showEvents(await post('license-details', {lid:managed.lid, before:historyCursor}))
+})
+el('metadata').onsubmit = action(async data => {
+  await post('update-license', {...data, lid:managed.lid})
+  const details = await refreshDetails()
+  el('resultTitle').textContent = details.label || 'License details'
+  el('dialogNotice').textContent = 'Details saved.'
+  await loadInventory()
+})
+el('suspend').onclick = action(async () => {
+  const suspended = !managed.suspended
+  if (suspended && !confirm('Pause this license and end its active sessions?')) return
+  await post('suspend-license', {lid:managed.lid, suspended})
+  managed.suspended = suspended
+  await refreshDetails()
+  el('dialogNotice').textContent = suspended ? 'License paused.' : 'License resumed.'
+  await loadInventory()
+})
+el('extend').onsubmit = action(async data => {
+  const result = await post('extend-license', {lid:managed.lid, days:Number(data.days)})
+  el('extend').reset()
+  await refreshDetails()
+  el('dialogNotice').textContent = result.expires ? 'New expiry ' + date(result.expires) + '.' : 'Plan duration extended.'
+  await loadInventory()
+})
 
 function renderLicense(item) {
-  const {lid, days, uid, state, expires, paired, paused, reset_after} = item
+  const {lid, label, days, uid, state, issued_at, expires, paired, paused, reset_after, upcoming} = item
   const row = add(el('inventory'), 'tr', '')
   row.className = 'license'
-  const id = add(add(row, 'td', ''), 'button', lid)
+  const identity = add(row, 'td', '')
+  const id = add(identity, 'button', label || lid)
   id.className = 'id'
-  id.title = 'View license ID'
-  id.onclick = () => show('License ID', labels[state], lid, 'Copy ID')
+  id.title = owner.admin ? 'View license details and history' : 'View license ID'
+  if (owner.admin) id.onclick = action(() => manage(item))
+  else id.onclick = () => show('License ID', labels[state], lid, 'Copy ID')
+  if (label || issued_at) {
+    add(identity, 'small', [label ? lid.slice(0, 10) + '…' : '', issued_at ? 'Issued ' + date(issued_at) : '']
+      .filter(Boolean).join(' · '))
+  }
   add(row, 'td', days ? days + ' days' : 'Lifetime')
   const badge = add(add(row, 'td', ''), 'span', labels[state])
   badge.dataset.status = state
-  const expiry = expires ? new Date(expires * 1000).toLocaleDateString(undefined, {dateStyle:'medium'}) : '—'
-  add(row, 'td', expiry)
+  const expiry = add(row, 'td', expires ? date(expires) : '—')
+  if (upcoming) expiry.classList.add('expiring')
   const legacy = uid && uid !== owner.uid
   const device = legacy ? 'Legacy account' : paused ? 'Paused' : paired ? 'Paired' : 'Unpaired'
   add(row, 'td', device)
@@ -177,12 +277,12 @@ async function loadInventory(page = currentPage, status = filter, search = prefi
   el('licenses').inert = true
   catalog.setAttribute('aria-busy', 'true')
   try {
-    const result = await post(owner.admin ? 'inventory' : 'me', {page, status, prefix:search, focus})
+    const result = await post(owner.admin ? 'inventory' : 'me', {page, status, search, focus})
     if (session !== owner) return
     currentPage = result.page
     filter = status
     prefix = search
-    el('search').elements.prefix.value = search
+    el('search').elements.search.value = search
     el('query').hidden = !search
     el('term').textContent = search
     for (const button of filters) {
@@ -190,7 +290,8 @@ async function loadInventory(page = currentPage, status = filter, search = prefi
       button.setAttribute('aria-pressed', name === status)
       button.querySelector('strong').textContent = result.counts[name] || 0
     }
-    el('listTitle').textContent = status === 'all' ? labels.all : labels[status] + ' licenses'
+    el('listTitle').textContent = status === 'upcoming' ? 'Expiring in the next 14 days' :
+      status === 'all' ? labels.all : labels[status] + ' licenses'
     el('inventory').replaceChildren()
     result.licenses.forEach(renderLicense)
     const total = result.counts[status] || 0
@@ -222,7 +323,7 @@ el('licensesTab').onclick = action(async () => {
 for (const button of filters) {
   button.onclick = action(() => loadInventory(1, button.dataset.status))
 }
-el('search').onsubmit = action(data => loadInventory(1, filter, data.prefix.trim()))
+el('search').onsubmit = action(data => loadInventory(1, filter, data.search.trim()))
 el('clear').onclick = action(() => loadInventory(1, filter, ''))
 for (const [id, step] of [['previous', -1], ['next', 1]]) {
   el(id).onclick = () => {
@@ -307,12 +408,28 @@ el('redeem').onsubmit = action(async data => {
   statusText('License redeemed.')
 })
 el('issue').onsubmit = action(async data => {
-  const {lid, key} = await post('issue', {days:Number(data.days)})
-  show('License generated', 'Save this key now. It is shown only once. License ID ' + lid, key, 'Copy key')
-  // An expired session during refresh would close the only copy of this key.
+  const days = Number(data.days === 'custom' ? data.duration : data.days)
+  const count = Number(data.count)
+  let lid
+  if (count === 1) {
+    const result = await post('issue', {days})
+    lid = result.lid
+    show('License generated', 'Save this key now. It is shown only once. License ID ' + lid, result.key, 'Copy key')
+  } else {
+    const {licenses} = await post('bulk-issue', {days, count})
+    const rows = ['license_id,license_key,days', ...licenses.map(item => [item.lid, item.key, days].join(','))]
+    el('downloadKeys').href = URL.createObjectURL(new Blob([rows.join('\r\n') + '\r\n'], {type:'text/csv'}))
+    el('batchHint').textContent = count + ' keys generated. Save the CSV before closing this dialog.'
+    openDialog('batch', 'License batch generated')
+  }
+  // An expired session during refresh would close the only copy of the keys.
   await new Promise(resolve => dialog.addEventListener('close', resolve, {once:true}))
   if (owner) await loadInventory(1, 'all', '', lid)
 })
+el('issue').elements.days.onchange = event => {
+  const custom = event.target.value === 'custom'
+  el('customDays').hidden = el('issue').elements.duration.disabled = !custom
+}
 for (const id of ['leave', 'everywhere']) {
   el(id).onclick = action(async () => {
     await post('logout', {everywhere:id === 'everywhere'})

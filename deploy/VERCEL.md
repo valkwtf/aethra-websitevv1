@@ -6,7 +6,7 @@ Use the repository root and the **Other** preset. Vercel serves the static site 
 
 ### Turso (libSQL)
 
-1. Use a dedicated empty libSQL database. In the Turso SQL console run [schema.sql](../server/schema.sql) starting at the first CREATE TABLE, skipping the local journal_mode line. Include both audit triggers. Verify nine tables and two triggers. Existing data from other databases is not imported.
+1. Use a dedicated empty libSQL database. In the Turso SQL console run [schema.sql](../server/schema.sql) starting at the first CREATE TABLE, skipping the local journal_mode line. Include both audit triggers. Verify ten tables and two triggers. Existing data from other databases is not imported.
 2. Generate a database-specific read/write token in Turso. Keep it private. Set TURSO_DATABASE_URL to the full libsql:// hostname and TURSO_AUTH_TOKEN as a sensitive server-side variable. Leave DATABASE_URL unset. Use independent credentials and a separate database for previews.
 3. Deploy the branch containing this change. Place the function near the primary database. The adapter requires TLS 1.3 and uses [HTTP pipelines](https://docs.turso.tech/sdk/http/reference) with a single transaction per request. Keep latency low to avoid transaction timeouts. Test owner sign-in and refresh on staging. Use both Turso variables instead of DATABASE_URL for the audit command below.
 4. Database tokens may allow schema changes. Keep audit checkpoints outside Turso. Revoke compromised tokens and redeploy after rotating credentials.
@@ -20,6 +20,10 @@ Create a dedicated database in Neon. Use the same region as the Vercel function 
 3. Get the pooled connection string for **aethra_runtime**. Use it as `DATABASE_URL`. Keep the owner URL out of Vercel. The driver requires TLS 1.3, verifies the certificate and hostname, and disables automatic prepared statements for transaction pooling.
 
 This initializes a fresh database. It never imports or deletes SQLite data. If a standalone server has live customers, keep it running until you have a separate, verified data migration plan. Do not copy a SQLite file into a function.
+
+### Upgrade an existing database before deploying license management
+
+On Turso, run the two statements in [license-metadata-turso.sql](license-metadata-turso.sql) separately in the database referenced by `TURSO_DATABASE_URL`. On PostgreSQL, rerun [postgres.sql](postgres.sql) as the schema owner to create the metadata table, index and runtime grants. Both upgrades preserve existing license IDs, key hashes, expiration dates and device bindings. Apply the SQL before merging into a branch that deploys automatically. A standalone SQLite upgrade creates these objects on service startup.
 
 ## 2. Prepare keys
 

@@ -10,6 +10,23 @@ URL = "libsql://test.aws-us-west-2.turso.io"
 
 
 class TursoTest(unittest.TestCase):
+    def test_license_metadata_upgrade_preserves_inventory(self):
+        with sqlite3.connect(":memory:") as db:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.executescript(Path("server/schema.sql").read_text())
+            db.execute("DROP TABLE license_metadata")
+            db.execute("DROP INDEX audit_license_target")
+            db.execute("INSERT INTO licenses(lid,key_hash,days) VALUES('existing','hash',30)")
+            db.execute("INSERT INTO audit VALUES(1,123,'license_issued','owner','existing','tag')")
+            migration = Path("deploy/license-metadata-turso.sql").read_text()
+            for _ in range(2):
+                for statement in migration.split(";"):
+                    db.execute(statement)
+            self.assertEqual(db.execute("""SELECT key_hash,days,at FROM licenses
+                                          JOIN audit ON target=lid""").fetchone(), ("hash", 30, 123))
+            db.execute("INSERT INTO license_metadata(lid) VALUES('existing')")
+            self.assertEqual(db.execute("SELECT label,notes,suspended FROM license_metadata").fetchone(), ("", "", 0))
+
     def test_selection(self):
         env = {"TURSO_DATABASE_URL": URL, "TURSO_AUTH_TOKEN": "private"}
         self.assertNotIn("private", repr(database(env)))

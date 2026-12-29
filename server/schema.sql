@@ -30,6 +30,12 @@ CREATE TABLE IF NOT EXISTS leases (
     lid TEXT NOT NULL REFERENCES licenses, run TEXT NOT NULL, expires INTEGER NOT NULL,
     build INTEGER NOT NULL, token_hash TEXT NOT NULL, PRIMARY KEY(lid,run)
 ) STRICT;
+CREATE TABLE IF NOT EXISTS license_metadata (
+    lid TEXT PRIMARY KEY REFERENCES licenses(lid),
+    label TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    suspended INTEGER NOT NULL DEFAULT 0 CHECK (suspended IN (0,1))
+) STRICT;
 CREATE TABLE IF NOT EXISTS limits (
     bucket TEXT PRIMARY KEY, count INTEGER NOT NULL, until INTEGER NOT NULL
 ) STRICT;
@@ -37,6 +43,7 @@ CREATE TABLE IF NOT EXISTS audit (
     ordinal INTEGER PRIMARY KEY, at INTEGER NOT NULL, event TEXT NOT NULL,
     subject TEXT NOT NULL, target TEXT NOT NULL, tag TEXT NOT NULL
 ) STRICT;
+CREATE INDEX IF NOT EXISTS audit_license_target ON audit(target,event,ordinal);
 CREATE TRIGGER IF NOT EXISTS immutable_audit_update BEFORE UPDATE ON audit
 BEGIN SELECT RAISE(ABORT, 'append only'); END;
 CREATE TRIGGER IF NOT EXISTS immutable_audit_delete BEFORE DELETE ON audit
